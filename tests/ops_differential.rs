@@ -181,6 +181,8 @@ mod tier_diff {
             let mut act_ms8 = base_a8.clone();
             ops::min_sum_extrinsic(&mut act_ms8, 0.75, 1.0);
             assert_eq!(act_ms8, ref_ms8);
+            assert_eq!(ops::all_finite(&base_a8), ref_fin8);
+            assert_eq!(ops::all_finite(&base_a16), ref_fin16);
 
             // Test finite fast-path as well as mixed sentinel inputs.
             let mut finite_8: Vec<i8> = base_a8
