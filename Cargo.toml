@@ -1,0 +1,65 @@
+[package]
+name = "softmetric"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.93"
+description = "Finite-alphabet likelihood messages, quantization, channel models, and SIMD metric kernels"
+repository = "https://github.com/nanithefkuc/softmetric"
+license = "MIT"
+readme = "README.md"
+keywords = ["llr", "soft-decision", "fec", "ldpc", "simd"]
+categories = ["algorithms", "mathematics", "no-std"]
+include = [
+    "/src/**",
+    "/tests/**",
+    "/benches/*.rs",
+    "/examples/**",
+    "/README.md",
+    "/LICENSE",
+    "/CHANGELOG.md",
+]
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+# Field presentation and indexing (`Field`, `Elem<F>`, `FieldElem`).
+fgf = { version = "=4.5.0", default-features = false }
+# Single-source runtime SIMD tier detection and downgrade-only override.
+simdispatch = { version = "=0.2.1", default-features = false }
+# Safe capability tokens and intrinsics.
+archmage = { version = "=0.9.33", optional = true }
+
+[target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
+criterion = { version = "=0.8.2", default-features = false, features = [
+    "cargo_bench_support",
+] }
+
+[[bench]]
+name = "metrics"
+harness = false
+required-features = ["std", "simd"]
+
+[features]
+default = ["std", "simd"]
+# Standard library for runtime CPU detection and process-wide dispatch cache.
+std = ["fgf/std", "simdispatch/std"]
+# Safe runtime-dispatched SIMD metric kernels; without it, portable scalar.
+simd = ["std", "dep:archmage", "fgf/simd"]
+# Opt-in AVX-512 V4 kernels on capable x86-64 hosts.
+simd512 = ["simd", "archmage/avx512", "simdispatch/avx512", "fgf/simd512"]
+# Visibility-only access to unstable internals for differential tests & benches.
+internals = []
+
+[profile.bench]
+lto = "thin"
+codegen-units = 1
+
+[profile.test]
+opt-level = 1
+lto = "off"
+debug = "line-tables-only"
+
+[package.metadata.docs.rs]
+features = ["simd512"]
+rustdoc-args = ["--cfg", "docsrs"]
