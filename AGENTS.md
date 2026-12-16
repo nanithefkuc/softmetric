@@ -6,7 +6,7 @@ representations, quantization, channel models, and SIMD metric kernels).
 ## Feature Matrix & Commands
 
 - MSRV: Rust `1.93`, edition `2024`, `#![no_std]` + `alloc`, `#![forbid(unsafe_code)]`.
-- Dependencies: `fgf = "=4.5.0"`, `simdispatch = "=0.2.1"`, optional `archmage = "=0.9.33"`.
+- Dependencies (`U4`): SemVer caret floors `fgf = "4.5.0"`, `simdispatch = "0.2.1"`, optional `archmage = "0.9.33"`.
 - Features:
   - `default = ["std", "simd"]`
   - `std` — forwards to `fgf/std` and `simdispatch/std`.

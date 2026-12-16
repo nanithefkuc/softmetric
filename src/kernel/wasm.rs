@@ -1,4 +1,4 @@
-//! Safe `#[archmage::arcane(import_intrinsics)]` WebAssembly `simd128` kernels.
+//! Safe `#[archmage::attune(wrap, import_intrinsics)]` WebAssembly `simd128` kernels.
 
 use super::scalar::{self, adjusted_i8_mag, i8_check_state, write_i8_from_state};
 use archmage::Wasm128Token;
@@ -7,7 +7,7 @@ use core::arch::wasm32::v128;
 const LANES_16: [i8; 16] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
 
 #[inline]
-#[archmage::rite(wasm128, import_intrinsics)]
+#[archmage::attune(wasm128, import_intrinsics)]
 fn canon_i8_wasm(x: v128) -> (v128, v128, v128) {
     let pinf = i8x16_splat(127);
     let ninf = i8x16_splat(-127);
@@ -20,7 +20,7 @@ fn canon_i8_wasm(x: v128) -> (v128, v128, v128) {
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn canonicalize_i8_wasm(_token: Wasm128Token, values: &mut [i8]) {
     let pinf = i8x16_splat(127);
     let ninf = i8x16_splat(-127);
@@ -34,7 +34,7 @@ pub(crate) fn canonicalize_i8_wasm(_token: Wasm128Token, values: &mut [i8]) {
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn add_assign_i8_wasm(_token: Wasm128Token, dst: &mut [i8], src: &[i8]) {
     let pinf = i8x16_splat(127);
     let ninf = i8x16_splat(-127);
@@ -57,7 +57,7 @@ pub(crate) fn add_assign_i8_wasm(_token: Wasm128Token, dst: &mut [i8], src: &[i8
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn sub_assign_i8_wasm(_token: Wasm128Token, dst: &mut [i8], src: &[i8]) {
     let pinf = i8x16_splat(127);
     let ninf = i8x16_splat(-127);
@@ -80,7 +80,7 @@ pub(crate) fn sub_assign_i8_wasm(_token: Wasm128Token, dst: &mut [i8], src: &[i8
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn add_assign_i16_wasm(_token: Wasm128Token, dst: &mut [i16], src: &[i16]) {
     let pinf = i16x8_splat(32_767);
     let ninf = i16x8_splat(-32_767);
@@ -109,7 +109,7 @@ pub(crate) fn add_assign_i16_wasm(_token: Wasm128Token, dst: &mut [i16], src: &[
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn sub_assign_i16_wasm(_token: Wasm128Token, dst: &mut [i16], src: &[i16]) {
     let pinf = i16x8_splat(32_767);
     let ninf = i16x8_splat(-32_767);
@@ -138,7 +138,7 @@ pub(crate) fn sub_assign_i16_wasm(_token: Wasm128Token, dst: &mut [i16], src: &[
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn all_finite_i8_wasm(_token: Wasm128Token, values: &[i8]) -> bool {
     let pinf = i8x16_splat(127);
     let ninf = i8x16_splat(-127);
@@ -154,7 +154,7 @@ pub(crate) fn all_finite_i8_wasm(_token: Wasm128Token, values: &[i8]) -> bool {
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn hard_into_i8_wasm(_token: Wasm128Token, values: &[i8], bits: &mut [u8]) {
     let zero = i8x16_splat(0);
     let one = u8x16_splat(1);
@@ -168,7 +168,7 @@ pub(crate) fn hard_into_i8_wasm(_token: Wasm128Token, values: &[i8], bits: &mut 
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn magnitudes_into_i8_wasm(_token: Wasm128Token, values: &[i8], out: &mut [i8]) {
     let pinf = i8x16_splat(127);
     let (v_chunks, v_rest) = values.as_chunks::<16>();
@@ -182,7 +182,7 @@ pub(crate) fn magnitudes_into_i8_wasm(_token: Wasm128Token, values: &[i8], out: 
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn min_sum_i8_wasm(
     _token: Wasm128Token,
     messages: &mut [i8],
@@ -222,7 +222,7 @@ pub(crate) fn min_sum_i8_wasm(
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn hadamard_f32_wasm(_token: Wasm128Token, values: &mut [f32]) {
     let len = values.len();
     debug_assert!(len != 0 && len.is_power_of_two());
