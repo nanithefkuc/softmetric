@@ -1,4 +1,4 @@
-//! Safe `#[archmage::arcane(import_intrinsics)]` x86-64 kernels (`V4`, `V3`, `V2`, `V1`).
+//! Safe `#[archmage::attune(wrap, import_intrinsics)]` x86-64 kernels (`V4`, `V3`, `V2`, `V1`).
 //!
 //! Every entry operates on typed slice chunks (`as_chunks` / `as_chunks_mut`)
 //! using reference-based unaligned loads/stores, with exact scalar tails and
@@ -69,13 +69,13 @@ const MASK4_TO_BYTES: [[u8; 4]; 16] = {
 // ============================================================================
 
 #[inline]
-#[archmage::rite(v1, import_intrinsics)]
+#[archmage::attune(v1, import_intrinsics)]
 fn select_sse2(mask: __m128i, a: __m128i, b: __m128i) -> __m128i {
     _mm_or_si128(_mm_and_si128(mask, a), _mm_andnot_si128(mask, b))
 }
 
 #[inline]
-#[archmage::rite(v1, import_intrinsics)]
+#[archmage::attune(v1, import_intrinsics)]
 fn clamp_i8_sse2(x: __m128i, lo: __m128i, hi: __m128i) -> __m128i {
     let gt = _mm_cmpgt_epi8(x, hi);
     let upper = select_sse2(gt, hi, x);
@@ -84,7 +84,7 @@ fn clamp_i8_sse2(x: __m128i, lo: __m128i, hi: __m128i) -> __m128i {
 }
 
 #[inline]
-#[archmage::rite(v1, import_intrinsics)]
+#[archmage::attune(v1, import_intrinsics)]
 fn canon_i8_sse2(x: __m128i) -> (__m128i, __m128i, __m128i) {
     let pinf = _mm_set1_epi8(127);
     let ninf = _mm_set1_epi8(-127);
@@ -97,7 +97,7 @@ fn canon_i8_sse2(x: __m128i) -> (__m128i, __m128i, __m128i) {
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn canonicalize_i8_v1(_token: X64V1Token, values: &mut [i8]) {
     let pinf = _mm_set1_epi8(127);
     let ninf = _mm_set1_epi8(-127);
@@ -113,7 +113,7 @@ pub(crate) fn canonicalize_i8_v1(_token: X64V1Token, values: &mut [i8]) {
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn canonicalize_i16_v1(_token: X64V1Token, values: &mut [i16]) {
     let pinf = _mm_set1_epi16(32_767);
     let ninf = _mm_set1_epi16(-32_767);
@@ -133,7 +133,7 @@ pub(crate) fn canonicalize_i16_v1(_token: X64V1Token, values: &mut [i16]) {
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn add_assign_i8_v1(_token: X64V1Token, dst: &mut [i8], src: &[i8]) {
     let pinf = _mm_set1_epi8(127);
     let ninf = _mm_set1_epi8(-127);
@@ -157,7 +157,7 @@ pub(crate) fn add_assign_i8_v1(_token: X64V1Token, dst: &mut [i8], src: &[i8]) {
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn sub_assign_i8_v1(_token: X64V1Token, dst: &mut [i8], src: &[i8]) {
     let zero = _mm_setzero_si128();
     let pinf = _mm_set1_epi8(127);
@@ -183,7 +183,7 @@ pub(crate) fn sub_assign_i8_v1(_token: X64V1Token, dst: &mut [i8], src: &[i8]) {
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn add_assign_i16_v1(_token: X64V1Token, dst: &mut [i16], src: &[i16]) {
     let pinf = _mm_set1_epi16(32_767);
     let ninf = _mm_set1_epi16(-32_767);
@@ -213,7 +213,7 @@ pub(crate) fn add_assign_i16_v1(_token: X64V1Token, dst: &mut [i16], src: &[i16]
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn sub_assign_i16_v1(_token: X64V1Token, dst: &mut [i16], src: &[i16]) {
     let zero = _mm_setzero_si128();
     let pinf = _mm_set1_epi16(32_767);
@@ -245,7 +245,7 @@ pub(crate) fn sub_assign_i16_v1(_token: X64V1Token, dst: &mut [i16], src: &[i16]
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn all_finite_i8_v1(_token: X64V1Token, values: &[i8]) -> bool {
     let pinf = _mm_set1_epi8(127);
     let ninf = _mm_set1_epi8(-127);
@@ -261,7 +261,7 @@ pub(crate) fn all_finite_i8_v1(_token: X64V1Token, values: &[i8]) -> bool {
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn all_finite_i16_v1(_token: X64V1Token, values: &[i16]) -> bool {
     let pinf = _mm_set1_epi16(32_767);
     let ninf = _mm_set1_epi16(-32_767);
@@ -277,7 +277,7 @@ pub(crate) fn all_finite_i16_v1(_token: X64V1Token, values: &[i16]) -> bool {
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn hard_into_i8_v1(_token: X64V1Token, values: &[i8], bits: &mut [u8]) {
     let zero = _mm_setzero_si128();
     let one = _mm_set1_epi8(1);
@@ -292,7 +292,7 @@ pub(crate) fn hard_into_i8_v1(_token: X64V1Token, values: &[i8], bits: &mut [u8]
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn hard_into_i16_v1(_token: X64V1Token, values: &[i16], bits: &mut [u8]) {
     let zero = _mm_setzero_si128();
     let one = _mm_set1_epi16(1);
@@ -310,7 +310,7 @@ pub(crate) fn hard_into_i16_v1(_token: X64V1Token, values: &[i16], bits: &mut [u
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn hard_into_f32_v1(_token: X64V1Token, values: &[f32], bits: &mut [u8]) {
     let zero = _mm_setzero_ps();
     let (v_chunks, v_rest) = values.as_chunks::<4>();
@@ -325,7 +325,7 @@ pub(crate) fn hard_into_f32_v1(_token: X64V1Token, values: &[f32], bits: &mut [u
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn magnitudes_into_i8_v1(_token: X64V1Token, values: &[i8], out: &mut [i8]) {
     let zero = _mm_setzero_si128();
     let pinf = _mm_set1_epi8(127);
@@ -342,7 +342,7 @@ pub(crate) fn magnitudes_into_i8_v1(_token: X64V1Token, values: &[i8], out: &mut
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn magnitudes_into_i16_v1(_token: X64V1Token, values: &[i16], out: &mut [i16]) {
     let zero = _mm_setzero_si128();
     let pinf = _mm_set1_epi16(32_767);
@@ -362,7 +362,7 @@ pub(crate) fn magnitudes_into_i16_v1(_token: X64V1Token, values: &[i16], out: &m
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn min_sum_i8_v1(
     _token: X64V1Token,
     messages: &mut [i8],
@@ -403,7 +403,7 @@ pub(crate) fn min_sum_i8_v1(
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn hadamard_f32_v1(_token: X64V1Token, values: &mut [f32]) {
     let len = values.len();
     debug_assert!(len != 0 && len.is_power_of_two());
@@ -441,7 +441,7 @@ pub(crate) fn hadamard_f32_v1(_token: X64V1Token, values: &mut [f32]) {
 // ============================================================================
 
 #[inline]
-#[archmage::rite(v2, import_intrinsics)]
+#[archmage::attune(v2, import_intrinsics)]
 fn canon_i8_v2(x: __m128i) -> (__m128i, __m128i, __m128i) {
     let pinf = _mm_set1_epi8(127);
     let ninf = _mm_set1_epi8(-127);
@@ -454,7 +454,7 @@ fn canon_i8_v2(x: __m128i) -> (__m128i, __m128i, __m128i) {
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn canonicalize_i8_v2(_token: X64V2Token, values: &mut [i8]) {
     let pinf = _mm_set1_epi8(127);
     let ninf = _mm_set1_epi8(-127);
@@ -468,7 +468,7 @@ pub(crate) fn canonicalize_i8_v2(_token: X64V2Token, values: &mut [i8]) {
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn add_assign_i8_v2(_token: X64V2Token, dst: &mut [i8], src: &[i8]) {
     let pinf = _mm_set1_epi8(127);
     let ninf = _mm_set1_epi8(-127);
@@ -490,7 +490,7 @@ pub(crate) fn add_assign_i8_v2(_token: X64V2Token, dst: &mut [i8], src: &[i8]) {
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn sub_assign_i8_v2(_token: X64V2Token, dst: &mut [i8], src: &[i8]) {
     let zero = _mm_setzero_si128();
     let pinf = _mm_set1_epi8(127);
@@ -516,7 +516,7 @@ pub(crate) fn sub_assign_i8_v2(_token: X64V2Token, dst: &mut [i8], src: &[i8]) {
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn magnitudes_into_i8_v2(_token: X64V2Token, values: &[i8], out: &mut [i8]) {
     let pinf = _mm_set1_epi8(127);
     let (v_chunks, v_rest) = values.as_chunks::<16>();
@@ -531,7 +531,7 @@ pub(crate) fn magnitudes_into_i8_v2(_token: X64V2Token, values: &[i8], out: &mut
 }
 
 #[inline]
-#[archmage::rite(v2, import_intrinsics)]
+#[archmage::attune(v2, import_intrinsics)]
 fn canon_abs_i8_v2(v: __m128i) -> __m128i {
     let pinf = _mm_set1_epi8(127);
     let (fin, is_p, is_n) = canon_i8_v2(v);
@@ -540,7 +540,7 @@ fn canon_abs_i8_v2(v: __m128i) -> __m128i {
 }
 
 #[inline]
-#[archmage::rite(v2, import_intrinsics)]
+#[archmage::attune(v2, import_intrinsics)]
 fn update_min2_u16x8(
     w: __m128i,
     base_idx: usize,
@@ -576,7 +576,7 @@ fn update_min2_u16x8(
 }
 
 #[inline]
-#[archmage::rite(v2, import_intrinsics)]
+#[archmage::attune(v2, import_intrinsics)]
 fn update_min2_u8x16(
     mags: __m128i,
     base_idx: usize,
@@ -592,7 +592,7 @@ fn update_min2_u8x16(
 }
 
 #[inline]
-#[archmage::rite(v2, import_intrinsics)]
+#[archmage::attune(v2, import_intrinsics)]
 fn i8_check_state_v2_tail(
     rest: &[i8],
     base_offset: usize,
@@ -631,7 +631,7 @@ fn i8_check_state_v2_tail(
 }
 
 #[inline]
-#[archmage::rite(v2, import_intrinsics)]
+#[archmage::attune(v2, import_intrinsics)]
 fn write_i8_v2_tail(
     rest: &mut [i8],
     base_offset: usize,
@@ -667,7 +667,7 @@ fn write_i8_v2_tail(
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn min_sum_i8_v2(
     _token: X64V2Token,
     messages: &mut [i8],
@@ -701,7 +701,7 @@ pub(crate) fn min_sum_i8_v2(
 }
 
 #[inline]
-#[archmage::rite(v2, import_intrinsics)]
+#[archmage::attune(v2, import_intrinsics)]
 fn i16_check_state_v2_tail(
     rest: &[i16],
     base_offset: usize,
@@ -746,7 +746,7 @@ fn i16_check_state_v2_tail(
 }
 
 #[inline]
-#[archmage::rite(v2, import_intrinsics)]
+#[archmage::attune(v2, import_intrinsics)]
 fn write_i16_v2_tail(
     rest: &mut [i16],
     base_offset: usize,
@@ -782,7 +782,7 @@ fn write_i16_v2_tail(
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn min_sum_i16_v2(
     _token: X64V2Token,
     messages: &mut [i16],
@@ -820,7 +820,7 @@ pub(crate) fn min_sum_i16_v2(
 // ============================================================================
 
 #[inline]
-#[archmage::rite(v3, import_intrinsics)]
+#[archmage::attune(v3, import_intrinsics)]
 fn canon_i8_v3(x: __m256i) -> (__m256i, __m256i, __m256i) {
     let pinf = _mm256_set1_epi8(127);
     let ninf = _mm256_set1_epi8(-127);
@@ -833,7 +833,7 @@ fn canon_i8_v3(x: __m256i) -> (__m256i, __m256i, __m256i) {
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn canonicalize_i8_v3(token: X64V3Token, values: &mut [i8]) {
     let pinf = _mm256_set1_epi8(127);
     let ninf = _mm256_set1_epi8(-127);
@@ -847,7 +847,7 @@ pub(crate) fn canonicalize_i8_v3(token: X64V3Token, values: &mut [i8]) {
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn canonicalize_i16_v3(token: X64V3Token, values: &mut [i16]) {
     let pinf = _mm256_set1_epi16(32_767);
     let ninf = _mm256_set1_epi16(-32_767);
@@ -866,7 +866,7 @@ pub(crate) fn canonicalize_i16_v3(token: X64V3Token, values: &mut [i16]) {
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn add_assign_i8_v3(token: X64V3Token, dst: &mut [i8], src: &[i8]) {
     let pinf = _mm256_set1_epi8(127);
     let ninf = _mm256_set1_epi8(-127);
@@ -888,7 +888,7 @@ pub(crate) fn add_assign_i8_v3(token: X64V3Token, dst: &mut [i8], src: &[i8]) {
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn sub_assign_i8_v3(token: X64V3Token, dst: &mut [i8], src: &[i8]) {
     let zero = _mm256_setzero_si256();
     let pinf = _mm256_set1_epi8(127);
@@ -914,7 +914,7 @@ pub(crate) fn sub_assign_i8_v3(token: X64V3Token, dst: &mut [i8], src: &[i8]) {
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn add_assign_i16_v3(token: X64V3Token, dst: &mut [i16], src: &[i16]) {
     let pinf = _mm256_set1_epi16(32_767);
     let ninf = _mm256_set1_epi16(-32_767);
@@ -942,7 +942,7 @@ pub(crate) fn add_assign_i16_v3(token: X64V3Token, dst: &mut [i16], src: &[i16])
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn sub_assign_i16_v3(token: X64V3Token, dst: &mut [i16], src: &[i16]) {
     let zero = _mm256_setzero_si256();
     let pinf = _mm256_set1_epi16(32_767);
@@ -974,7 +974,7 @@ pub(crate) fn sub_assign_i16_v3(token: X64V3Token, dst: &mut [i16], src: &[i16])
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn all_finite_i8_v3(token: X64V3Token, values: &[i8]) -> bool {
     let pinf = _mm256_set1_epi8(127);
     let ninf = _mm256_set1_epi8(-127);
@@ -990,7 +990,7 @@ pub(crate) fn all_finite_i8_v3(token: X64V3Token, values: &[i8]) -> bool {
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn all_finite_i16_v3(token: X64V3Token, values: &[i16]) -> bool {
     let pinf = _mm256_set1_epi16(32_767);
     let ninf = _mm256_set1_epi16(-32_767);
@@ -1006,7 +1006,7 @@ pub(crate) fn all_finite_i16_v3(token: X64V3Token, values: &[i16]) -> bool {
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn hard_into_i8_v3(token: X64V3Token, values: &[i8], bits: &mut [u8]) {
     let zero = _mm256_setzero_si256();
     let one = _mm256_set1_epi8(1);
@@ -1021,7 +1021,7 @@ pub(crate) fn hard_into_i8_v3(token: X64V3Token, values: &[i8], bits: &mut [u8])
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn hard_into_i16_v3(token: X64V3Token, values: &[i16], bits: &mut [u8]) {
     let zero = _mm256_setzero_si256();
     let one = _mm256_set1_epi16(1);
@@ -1041,7 +1041,7 @@ pub(crate) fn hard_into_i16_v3(token: X64V3Token, values: &[i16], bits: &mut [u8
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn hard_into_f32_v3(token: X64V3Token, values: &[f32], bits: &mut [u8]) {
     let zero = _mm256_setzero_ps();
     let (v_chunks, v_rest) = values.as_chunks::<8>();
@@ -1058,7 +1058,7 @@ pub(crate) fn hard_into_f32_v3(token: X64V3Token, values: &[f32], bits: &mut [u8
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn magnitudes_into_i8_v3(token: X64V3Token, values: &[i8], out: &mut [i8]) {
     let pinf = _mm256_set1_epi8(127);
     let (v_chunks, v_rest) = values.as_chunks::<32>();
@@ -1073,7 +1073,7 @@ pub(crate) fn magnitudes_into_i8_v3(token: X64V3Token, values: &[i8], out: &mut 
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn magnitudes_into_i16_v3(token: X64V3Token, values: &[i16], out: &mut [i16]) {
     let pinf = _mm256_set1_epi16(32_767);
     let ninf = _mm256_set1_epi16(-32_767);
@@ -1092,7 +1092,7 @@ pub(crate) fn magnitudes_into_i16_v3(token: X64V3Token, values: &[i16], out: &mu
 }
 
 #[inline]
-#[archmage::rite(v3, import_intrinsics)]
+#[archmage::attune(v3, import_intrinsics)]
 fn i8_check_state_v3_tail(
     rest: &[i8],
     base_offset: usize,
@@ -1134,7 +1134,7 @@ fn i8_check_state_v3_tail(
 }
 
 #[inline]
-#[archmage::rite(v3, import_intrinsics)]
+#[archmage::attune(v3, import_intrinsics)]
 fn write_i8_v3_tail(
     rest: &mut [i8],
     base_offset: usize,
@@ -1170,7 +1170,7 @@ fn write_i8_v3_tail(
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn min_sum_i8_v3(
     _token: X64V3Token,
     messages: &mut [i8],
@@ -1204,7 +1204,7 @@ pub(crate) fn min_sum_i8_v3(
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn min_sum_i16_v3(
     _token: X64V3Token,
     messages: &mut [i16],
@@ -1294,7 +1294,7 @@ pub(crate) fn min_sum_i16_v3(
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn hadamard_f32_v3(_token: X64V3Token, values: &mut [f32]) {
     let len = values.len();
     debug_assert!(len != 0 && len.is_power_of_two());
@@ -1345,7 +1345,7 @@ pub(crate) fn hadamard_f32_v3(_token: X64V3Token, values: &mut [f32]) {
 
 #[cfg(feature = "simd512")]
 #[inline]
-#[archmage::rite(v4, import_intrinsics)]
+#[archmage::attune(v4, import_intrinsics)]
 fn canon_i8_v4(x: __m512i) -> (__m512i, __mmask64, __mmask64) {
     let pinf = _mm512_set1_epi8(127);
     let ninf = _mm512_set1_epi8(-127);
@@ -1359,7 +1359,7 @@ fn canon_i8_v4(x: __m512i) -> (__m512i, __mmask64, __mmask64) {
 
 #[cfg(feature = "simd512")]
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn canonicalize_i8_v4(token: X64V4Token, values: &mut [i8]) {
     let pinf = _mm512_set1_epi8(127);
     let ninf = _mm512_set1_epi8(-127);
@@ -1375,7 +1375,7 @@ pub(crate) fn canonicalize_i8_v4(token: X64V4Token, values: &mut [i8]) {
 
 #[cfg(feature = "simd512")]
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn add_assign_i8_v4(token: X64V4Token, dst: &mut [i8], src: &[i8]) {
     let pinf = _mm512_set1_epi8(127);
     let ninf = _mm512_set1_epi8(-127);
@@ -1401,7 +1401,7 @@ pub(crate) fn add_assign_i8_v4(token: X64V4Token, dst: &mut [i8], src: &[i8]) {
 
 #[cfg(feature = "simd512")]
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn sub_assign_i8_v4(token: X64V4Token, dst: &mut [i8], src: &[i8]) {
     let zero = _mm512_setzero_si512();
     let pinf = _mm512_set1_epi8(127);
@@ -1430,7 +1430,7 @@ pub(crate) fn sub_assign_i8_v4(token: X64V4Token, dst: &mut [i8], src: &[i8]) {
 
 #[cfg(feature = "simd512")]
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn add_assign_i16_v4(token: X64V4Token, dst: &mut [i16], src: &[i16]) {
     let pinf = _mm512_set1_epi16(32_767);
     let ninf = _mm512_set1_epi16(-32_767);
@@ -1462,7 +1462,7 @@ pub(crate) fn add_assign_i16_v4(token: X64V4Token, dst: &mut [i16], src: &[i16])
 
 #[cfg(feature = "simd512")]
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn sub_assign_i16_v4(token: X64V4Token, dst: &mut [i16], src: &[i16]) {
     let zero = _mm512_setzero_si512();
     let pinf = _mm512_set1_epi16(32_767);
@@ -1497,7 +1497,7 @@ pub(crate) fn sub_assign_i16_v4(token: X64V4Token, dst: &mut [i16], src: &[i16])
 
 #[cfg(feature = "simd512")]
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn all_finite_i8_v4(token: X64V4Token, values: &[i8]) -> bool {
     let pinf = _mm512_set1_epi8(127);
     let ninf = _mm512_set1_epi8(-127);
@@ -1514,7 +1514,7 @@ pub(crate) fn all_finite_i8_v4(token: X64V4Token, values: &[i8]) -> bool {
 
 #[cfg(feature = "simd512")]
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn all_finite_i16_v4(token: X64V4Token, values: &[i16]) -> bool {
     let pinf = _mm512_set1_epi16(32_767);
     let ninf = _mm512_set1_epi16(-32_767);
@@ -1531,7 +1531,7 @@ pub(crate) fn all_finite_i16_v4(token: X64V4Token, values: &[i16]) -> bool {
 
 #[cfg(feature = "simd512")]
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn hard_into_i8_v4(token: X64V4Token, values: &[i8], bits: &mut [u8]) {
     let zero = _mm512_setzero_si512();
     let one = _mm512_set1_epi8(1);
@@ -1547,7 +1547,7 @@ pub(crate) fn hard_into_i8_v4(token: X64V4Token, values: &[i8], bits: &mut [u8])
 
 #[cfg(feature = "simd512")]
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn magnitudes_into_i8_v4(token: X64V4Token, values: &[i8], out: &mut [i8]) {
     let pinf = _mm512_set1_epi8(127);
     let (v_chunks, v_rest) = values.as_chunks::<64>();
@@ -1563,7 +1563,7 @@ pub(crate) fn magnitudes_into_i8_v4(token: X64V4Token, values: &[i8], out: &mut 
 
 #[cfg(feature = "simd512")]
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn min_sum_i8_v4(
     _token: X64V4Token,
     messages: &mut [i8],
@@ -1663,7 +1663,7 @@ pub(crate) fn min_sum_i8_v4(
 
 #[cfg(feature = "simd512")]
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn hadamard_f32_v4(_token: X64V4Token, values: &mut [f32]) {
     let len = values.len();
     debug_assert!(len != 0 && len.is_power_of_two());
