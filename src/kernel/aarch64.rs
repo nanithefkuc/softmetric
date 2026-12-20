@@ -1,4 +1,4 @@
-//! Safe `#[archmage::arcane(import_intrinsics)]` AArch64 NEON kernels.
+//! Safe `#[archmage::attune(wrap, import_intrinsics)]` AArch64 NEON kernels.
 
 use super::scalar::{self, adjusted_i8_mag, i8_check_state, write_i8_from_state};
 use archmage::NeonToken;
@@ -7,7 +7,7 @@ use core::arch::aarch64::{int8x16_t, uint8x16_t};
 const LANES_16: [i8; 16] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
 
 #[inline]
-#[archmage::rite(neon, import_intrinsics)]
+#[archmage::attune(neon, import_intrinsics)]
 fn canon_i8_neon(x: int8x16_t) -> (int8x16_t, uint8x16_t, uint8x16_t) {
     let pinf = vdupq_n_s8(127);
     let ninf = vdupq_n_s8(-127);
@@ -20,7 +20,7 @@ fn canon_i8_neon(x: int8x16_t) -> (int8x16_t, uint8x16_t, uint8x16_t) {
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn canonicalize_i8_neon(_token: NeonToken, values: &mut [i8]) {
     let pinf = vdupq_n_s8(127);
     let ninf = vdupq_n_s8(-127);
@@ -34,7 +34,7 @@ pub(crate) fn canonicalize_i8_neon(_token: NeonToken, values: &mut [i8]) {
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn add_assign_i8_neon(_token: NeonToken, dst: &mut [i8], src: &[i8]) {
     let pinf = vdupq_n_s8(127);
     let ninf = vdupq_n_s8(-127);
@@ -58,7 +58,7 @@ pub(crate) fn add_assign_i8_neon(_token: NeonToken, dst: &mut [i8], src: &[i8]) 
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn sub_assign_i8_neon(_token: NeonToken, dst: &mut [i8], src: &[i8]) {
     let pinf = vdupq_n_s8(127);
     let ninf = vdupq_n_s8(-127);
@@ -82,7 +82,7 @@ pub(crate) fn sub_assign_i8_neon(_token: NeonToken, dst: &mut [i8], src: &[i8]) 
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn add_assign_i16_neon(_token: NeonToken, dst: &mut [i16], src: &[i16]) {
     let pinf = vdupq_n_s16(32_767);
     let ninf = vdupq_n_s16(-32_767);
@@ -111,7 +111,7 @@ pub(crate) fn add_assign_i16_neon(_token: NeonToken, dst: &mut [i16], src: &[i16
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn sub_assign_i16_neon(_token: NeonToken, dst: &mut [i16], src: &[i16]) {
     let pinf = vdupq_n_s16(32_767);
     let ninf = vdupq_n_s16(-32_767);
@@ -140,7 +140,7 @@ pub(crate) fn sub_assign_i16_neon(_token: NeonToken, dst: &mut [i16], src: &[i16
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn all_finite_i8_neon(_token: NeonToken, values: &[i8]) -> bool {
     let pinf = vdupq_n_s8(127);
     let ninf = vdupq_n_s8(-127);
@@ -156,7 +156,7 @@ pub(crate) fn all_finite_i8_neon(_token: NeonToken, values: &[i8]) -> bool {
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn hard_into_i8_neon(_token: NeonToken, values: &[i8], bits: &mut [u8]) {
     let zero = vdupq_n_s8(0);
     let one = vdupq_n_u8(1);
@@ -170,7 +170,7 @@ pub(crate) fn hard_into_i8_neon(_token: NeonToken, values: &[i8], bits: &mut [u8
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn magnitudes_into_i8_neon(_token: NeonToken, values: &[i8], out: &mut [i8]) {
     let pinf = vdupq_n_s8(127);
     let (v_chunks, v_rest) = values.as_chunks::<16>();
@@ -185,7 +185,7 @@ pub(crate) fn magnitudes_into_i8_neon(_token: NeonToken, values: &[i8], out: &mu
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn min_sum_i8_neon(
     _token: NeonToken,
     messages: &mut [i8],
@@ -226,7 +226,7 @@ pub(crate) fn min_sum_i8_neon(
 }
 
 #[allow(clippy::used_underscore_binding)]
-#[archmage::arcane(import_intrinsics)]
+#[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn hadamard_f32_neon(_token: NeonToken, values: &mut [f32]) {
     let len = values.len();
     debug_assert!(len != 0 && len.is_power_of_two());

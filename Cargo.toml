@@ -24,14 +24,14 @@ path = "src/lib.rs"
 
 [dependencies]
 # Field presentation and indexing (`Field`, `Elem<F>`, `FieldElem`).
-fgf = { version = "=4.5.0", default-features = false }
+fgf = { version = "4.5.0", default-features = false }
 # Single-source runtime SIMD tier detection and downgrade-only override.
-simdispatch = { version = "=0.2.1", default-features = false }
+simdispatch = { version = "0.2.1", default-features = false }
 # Safe capability tokens and intrinsics.
-archmage = { version = "=0.9.33", optional = true }
+archmage = { version = "0.9.33", optional = true }
 
 [target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
-criterion = { version = "=0.8.2", default-features = false, features = [
+criterion = { version = "0.8", default-features = false, features = [
     "cargo_bench_support",
 ] }
 
