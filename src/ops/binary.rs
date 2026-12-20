@@ -1,5 +1,6 @@
 //! Bulk binary LLR kernels, check-node extrinsic updates, and Polar helpers.
 
+use crate::kernel;
 use crate::llr::{Evidence, Llr};
 use crate::math;
 use alloc::vec;
@@ -91,6 +92,48 @@ pub fn min_sum_extrinsic<L: Llr>(messages: &mut [L], normalization: f32, offset:
         "offset must be finite and nonnegative"
     );
     L::dispatch_min_sum(messages, normalization, offset);
+}
+
+/// Striped inter-frame normalized/offset min-sum single-parity-check update in place.
+///
+/// Treats `messages` as `degree` contiguous edge slabs of `lanes` independent
+/// frames (`messages[edge * lanes + lane]`). Each frame column is updated
+/// identically to [`min_sum_extrinsic`] over its `degree` edges without heap
+/// allocation.
+///
+/// When `degree == 0` or `lanes == 0`, this is a no-op. When `degree == 1`,
+/// every lane in the sole edge slab is set to `+L::INFINITY`.
+///
+/// # Panics
+///
+/// Panics if `degree * lanes` overflows `usize`, if
+/// `messages.len() != degree * lanes`, unless `0.0 < normalization <= 1.0`, or
+/// unless `offset` is finite and nonnegative.
+#[track_caller]
+pub fn min_sum_extrinsic_striped<L: Llr>(
+    messages: &mut [L],
+    degree: usize,
+    lanes: usize,
+    normalization: f32,
+    offset: f32,
+) {
+    let expected = degree
+        .checked_mul(lanes)
+        .expect("min_sum_extrinsic_striped: degree * lanes overflow");
+    assert_eq!(
+        messages.len(),
+        expected,
+        "min_sum_extrinsic_striped: slice length mismatch"
+    );
+    assert!(
+        normalization.is_finite() && normalization > 0.0 && normalization <= 1.0,
+        "normalization must be finite and in (0, 1]"
+    );
+    assert!(
+        offset.is_finite() && offset >= 0.0,
+        "offset must be finite and nonnegative"
+    );
+    L::dispatch_min_sum_striped(messages, degree, lanes, normalization, offset);
 }
 
 /// Exact single-parity binary boxplus in the LLR domain, evaluated in `f64`
@@ -196,13 +239,10 @@ fn project_scaled_f64<L: Llr>(value: f64, scale: f64) -> L {
 
 /// Exact single-parity sum-product extrinsic update in place without linear
 /// dequantization scaling (`scale = 1.0`).
+///
+/// Degrees up to `64` use stack scratch and never heap-allocate.
 pub fn sum_product_extrinsic<L: Llr>(messages: &mut [L]) {
-    if messages.len() <= 1 {
-        sum_product_extrinsic_scaled_with_scratch(messages, 1.0, &mut []);
-        return;
-    }
-    let mut scratch = vec![0.0f64; messages.len()];
-    sum_product_extrinsic_scaled_with_scratch(messages, 1.0, &mut scratch);
+    sum_product_extrinsic_scaled(messages, 1.0);
 }
 
 /// Exact unscaled single-parity sum-product extrinsic update reusing caller
@@ -222,7 +262,8 @@ pub fn sum_product_extrinsic_with_scratch<L: Llr>(messages: &mut [L], scratch: &
 /// Finite output overflow after rescaling by `scale` saturates strictly to
 /// `±L::MAX`, never fabricating known-bit `±L::INFINITY` sentinels. Only
 /// linearly quantized inputs are meaningful for `scale != 1.0`; this does not
-/// invert quasi-uniform quantization.
+/// invert quasi-uniform quantization. Degrees up to `64` use stack scratch and
+/// never heap-allocate.
 ///
 /// # Panics
 ///
@@ -233,11 +274,13 @@ pub fn sum_product_extrinsic_scaled<L: Llr>(messages: &mut [L], scale: f32) {
         scale.is_finite() && scale > 0.0,
         "sum_product_extrinsic_scaled: scale must be finite and positive"
     );
-    if messages.len() <= 1 {
-        sum_product_extrinsic_scaled_with_scratch(messages, scale, &mut []);
+    let n = messages.len();
+    if n <= 64 {
+        let mut scratch = [0.0f64; 64];
+        sum_product_extrinsic_scaled_with_scratch(messages, scale, &mut scratch[..n]);
         return;
     }
-    let mut scratch = vec![0.0f64; messages.len()];
+    let mut scratch = vec![0.0f64; n];
     sum_product_extrinsic_scaled_with_scratch(messages, scale, &mut scratch);
 }
 
@@ -277,7 +320,6 @@ pub fn sum_product_extrinsic_scaled_with_scratch<L: Llr>(
     let inv_scale = 1.0 / scale_f64;
 
     if n <= 100 {
-        let mut prod = 1.0f64;
         let mut total_neg = false;
         let mut fast_ok = true;
         for (&msg, slot) in messages.iter().zip(scratch[..n].iter_mut()) {
@@ -287,16 +329,12 @@ pub fn sum_product_extrinsic_scaled_with_scratch<L: Llr>(
                 fast_ok = false;
                 break;
             }
-            let e = math::exp_f64(-abs);
-            let t = (1.0 - e) / (1.0 + e);
-            *slot = t;
-            prod *= t;
+            *slot = abs;
             total_neg ^= val < 0.0;
         }
         if fast_ok {
-            for (msg, &t) in messages.iter_mut().zip(scratch[..n].iter()) {
-                let p = prod / t;
-                let mag = math::ln_f64((1.0 + p) / (1.0 - p));
+            kernel::spa_fast_f64(&mut scratch[..n]);
+            for (msg, &mag) in messages.iter_mut().zip(scratch[..n].iter()) {
                 let neg = total_neg ^ msg.is_negative();
                 *msg = project_scaled_f64(if neg { -mag } else { mag }, scale_f64);
             }

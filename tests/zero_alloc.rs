@@ -63,6 +63,8 @@ fn hot_paths_perform_zero_heap_allocations() {
         None,
     ];
     let mut llr_f32 = [0.0f32; 8];
+    let mut llr_f32_src = [1.5f32; 8];
+    let mut llr_f32_mag = [0.0f32; 8];
     let mut llr_i8 = [0i8; 64];
     let mut llr_i8_src = [5i8; 64];
     let mut llr_i16 = [120i16; 32];
@@ -71,7 +73,13 @@ fn hot_paths_perform_zero_heap_allocations() {
     let mut mag_i8 = [0i8; 64];
     let mut spa_i8 = [10i8, -8, 12, -15, 4, 9, -7, 11];
     let mut spa_scratch = [0.0f64; 8];
+    let mut spa_64 = [2i8; 64];
     let mut ext_out = [0i8; 8];
+    let mut striped_i8 = [5i8; 6 * 32];
+    let mut striped_i16 = [50i16; 6 * 16];
+    let mut striped_f32 = [2.5f32; 6 * 8];
+    let q256_logs = [-1.0f32; 256];
+    let mut q256_probs = [0.0f32; 256];
 
     let mut q_slab = QarySlab::<Gf8>::uniform(2).unwrap();
     let q_copy = QarySlab::<Gf8>::certain(&[Elem::<Gf8>::ZERO, Elem::<Gf8>::ONE]).unwrap();
@@ -111,6 +119,8 @@ fn hot_paths_perform_zero_heap_allocations() {
     assert_zero_allocs("quantize & channel", || {
         UniformQuantizer::<i8>::default().quantize_into(&rx, &mut llr_i8[..8]);
         QuasiUniformQuantizer::<i8>::default().quantize_into(&rx, &mut llr_i8[8..16]);
+        UniformQuantizer::<i16>::default().quantize_into(&rx, &mut llr_i16[..8]);
+        QuasiUniformQuantizer::<i16>::default().quantize_into(&rx, &mut llr_i16[8..16]);
         awgn_llr_into(&rx, 0.5, &mut llr_f32);
         bsc_llr_into(&bits_in, 0.1, &mut llr_f32);
         bec_llr_into(&erasures, &mut llr_i8[..8]);
@@ -129,10 +139,24 @@ fn hot_paths_perform_zero_heap_allocations() {
         ops::sub_assign(&mut llr_i16, &llr_i16_src);
         ops::min_sum_extrinsic(&mut llr_i16, 0.75, 1.0);
 
+        ops::canonicalize_in_place(&mut llr_f32);
+        ops::add_assign(&mut llr_f32, &llr_f32_src);
+        ops::sub_assign(&mut llr_f32, &llr_f32_src);
+        let _ = ops::all_finite(&llr_f32);
+        ops::magnitudes_into(&llr_f32, &mut llr_f32_mag);
+        ops::min_sum_extrinsic(&mut llr_f32, 0.75, 0.5);
+
+        ops::min_sum_extrinsic_striped(&mut striped_i8, 6, 32, 1.0, 1.0);
+        ops::min_sum_extrinsic_striped(&mut striped_i16, 6, 16, 0.75, 1.0);
+        ops::min_sum_extrinsic_striped(&mut striped_f32, 6, 8, 0.75, 0.5);
+
+        ops::sum_product_extrinsic(&mut spa_64);
+        ops::sum_product_extrinsic_scaled(&mut spa_64, 4.0);
         ops::sum_product_extrinsic_scaled_with_scratch(&mut spa_i8, 4.0, &mut spa_scratch);
         ops::variable_extrinsic_into(20i8, &spa_i8, &mut ext_out);
         llr_i8_src[0] = ext_out[0];
         llr_i16_src[0] = 1;
+        llr_f32_src[0] = llr_f32_mag[0];
     });
 
     assert_zero_allocs("qary views, slab & WHT/top-k ops", || {
@@ -153,6 +177,7 @@ fn hot_paths_perform_zero_heap_allocations() {
 
         ops::normalize_log(&mut norm_buf).unwrap();
         ops::log_to_probabilities(&norm_buf, &mut probs_buf).unwrap();
+        ops::log_to_probabilities(&q256_logs, &mut q256_probs).unwrap();
         ops::probabilities_to_log(&probs_buf, &mut log_buf).unwrap();
         ops::hadamard_in_place(&mut wht_buf);
         ops::inverse_hadamard_in_place(&mut wht_buf);

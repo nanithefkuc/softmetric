@@ -93,6 +93,118 @@ pub mod scalar {
         assert!(!values.is_empty() && values.len().is_power_of_two());
         scalar::hadamard(values);
     }
+
+    /// Scalar uniform `f32 -> i8` quantization.
+    #[inline]
+    pub fn uniform_quantize_i8(scale: f32, input: &[f32], output: &mut [i8]) {
+        assert_eq!(input.len(), output.len());
+        scalar::uniform_quantize_i8(scale, input, output);
+    }
+
+    /// Scalar uniform `f32 -> i16` quantization.
+    #[inline]
+    pub fn uniform_quantize_i16(scale: f32, input: &[f32], output: &mut [i16]) {
+        assert_eq!(input.len(), output.len());
+        scalar::uniform_quantize_i16(scale, input, output);
+    }
+
+    /// Scalar quasi-uniform `f32 -> i8` quantization.
+    #[inline]
+    pub fn quasi_quantize_i8(
+        scale: f32,
+        threshold: f32,
+        growth: f32,
+        input: &[f32],
+        output: &mut [i8],
+    ) {
+        assert_eq!(input.len(), output.len());
+        scalar::quasi_quantize_i8(scale, threshold, growth, input, output);
+    }
+
+    /// Scalar quasi-uniform `f32 -> i16` quantization.
+    #[inline]
+    pub fn quasi_quantize_i16(
+        scale: f32,
+        threshold: f32,
+        growth: f32,
+        input: &[f32],
+        output: &mut [i16],
+    ) {
+        assert_eq!(input.len(), output.len());
+        scalar::quasi_quantize_i16(scale, threshold, growth, input, output);
+    }
+
+    /// Scalar striped min-sum for `i8`.
+    #[inline]
+    pub fn min_sum_striped_i8(
+        messages: &mut [i8],
+        degree: usize,
+        lanes: usize,
+        normalization: f32,
+        offset: f32,
+    ) {
+        assert_eq!(messages.len(), degree * lanes);
+        scalar::min_sum_striped_i8(messages, degree, lanes, normalization, offset);
+    }
+
+    /// Scalar striped min-sum for `i16`.
+    #[inline]
+    pub fn min_sum_striped_i16(
+        messages: &mut [i16],
+        degree: usize,
+        lanes: usize,
+        normalization: f32,
+        offset: f32,
+    ) {
+        assert_eq!(messages.len(), degree * lanes);
+        scalar::min_sum_striped_i16(messages, degree, lanes, normalization, offset);
+    }
+
+    /// Scalar striped min-sum for `f32`.
+    #[inline]
+    pub fn min_sum_striped_f32(
+        messages: &mut [f32],
+        degree: usize,
+        lanes: usize,
+        normalization: f32,
+        offset: f32,
+    ) {
+        assert_eq!(messages.len(), degree * lanes);
+        scalar::min_sum_striped_f32(messages, degree, lanes, normalization, offset);
+    }
+
+    /// Scalar SPA fast-path transform on magnitudes in `[0.02, 18.0]`.
+    #[inline]
+    pub fn spa_fast_f64(scratch: &mut [f64]) {
+        scalar::spa_fast_f64(scratch);
+    }
+
+    /// Scalar normalized-log row write.
+    #[inline]
+    pub fn normalize_log_into_f32(src: &[f32], max: f32, dst: &mut [f32]) {
+        assert_eq!(src.len(), dst.len());
+        scalar::normalize_log_into_f32(src, max, dst);
+    }
+
+    /// Scalar normalized-log row in place.
+    #[inline]
+    pub fn normalize_log_in_place_f32(values: &mut [f32], max: f32) {
+        scalar::normalize_log_in_place_f32(values, max);
+    }
+
+    /// Scalar probabilities-to-log row write.
+    #[inline]
+    pub fn probabilities_to_log_f32(probs: &[f32], max_p: f32, dst: &mut [f32]) {
+        assert_eq!(probs.len(), dst.len());
+        scalar::probabilities_to_log_f32(probs, max_p, dst);
+    }
+
+    /// Scalar log-to-probabilities row write.
+    #[inline]
+    pub fn log_to_probabilities_f32(log: &[f32], max: f32, out: &mut [f32]) {
+        assert_eq!(log.len(), out.len());
+        scalar::log_to_probabilities_f32(log, max, out);
+    }
 }
 
 /// Direct x86-64 `V1` (`SSE2`) kernel entry points when supported on the host.
@@ -215,6 +327,137 @@ pub mod x86_v1 {
         x86::hadamard_f32_v1(token, values);
         Some(())
     }
+
+    /// Run `canonicalize_f32` under `X64V1Token`.
+    pub fn canonicalize_f32(values: &mut [f32]) -> Option<()> {
+        let token = X64V1Token::summon()?;
+        x86::canonicalize_f32_v1(token, values);
+        Some(())
+    }
+
+    /// Run `add_assign_f32` under `X64V1Token`.
+    pub fn add_assign_f32(dst: &mut [f32], src: &[f32]) -> Option<()> {
+        assert_eq!(dst.len(), src.len());
+        let token = X64V1Token::summon()?;
+        x86::add_assign_f32_v1(token, dst, src);
+        Some(())
+    }
+
+    /// Run `sub_assign_f32` under `X64V1Token`.
+    pub fn sub_assign_f32(dst: &mut [f32], src: &[f32]) -> Option<()> {
+        assert_eq!(dst.len(), src.len());
+        let token = X64V1Token::summon()?;
+        x86::sub_assign_f32_v1(token, dst, src);
+        Some(())
+    }
+
+    /// Run `all_finite_f32` under `X64V1Token`.
+    #[must_use]
+    pub fn all_finite_f32(values: &[f32]) -> Option<bool> {
+        let token = X64V1Token::summon()?;
+        Some(x86::all_finite_f32_v1(token, values))
+    }
+
+    /// Run `magnitudes_into_f32` under `X64V1Token`.
+    pub fn magnitudes_into_f32(values: &[f32], out: &mut [f32]) -> Option<()> {
+        assert_eq!(values.len(), out.len());
+        let token = X64V1Token::summon()?;
+        x86::magnitudes_into_f32_v1(token, values, out);
+        Some(())
+    }
+
+    /// Run `min_sum_f32` under `X64V1Token`.
+    pub fn min_sum_f32(messages: &mut [f32], normalization: f32, offset: f32) -> Option<()> {
+        let token = X64V1Token::summon()?;
+        x86::min_sum_f32_v1(token, messages, normalization, offset);
+        Some(())
+    }
+
+    /// Run `uniform_quantize_i8` under `X64V1Token`.
+    pub fn uniform_quantize_i8(scale: f32, input: &[f32], output: &mut [i8]) -> Option<()> {
+        assert_eq!(input.len(), output.len());
+        let token = X64V1Token::summon()?;
+        x86::uniform_quantize_i8_v1(token, scale, input, output);
+        Some(())
+    }
+
+    /// Run `uniform_quantize_i16` under `X64V1Token`.
+    pub fn uniform_quantize_i16(scale: f32, input: &[f32], output: &mut [i16]) -> Option<()> {
+        assert_eq!(input.len(), output.len());
+        let token = X64V1Token::summon()?;
+        x86::uniform_quantize_i16_v1(token, scale, input, output);
+        Some(())
+    }
+
+    /// Run `quasi_quantize_i8` under `X64V1Token`.
+    pub fn quasi_quantize_i8(
+        scale: f32,
+        threshold: f32,
+        growth: f32,
+        input: &[f32],
+        output: &mut [i8],
+    ) -> Option<()> {
+        assert_eq!(input.len(), output.len());
+        let token = X64V1Token::summon()?;
+        x86::quasi_quantize_i8_v1(token, scale, threshold, growth, input, output);
+        Some(())
+    }
+
+    /// Run `quasi_quantize_i16` under `X64V1Token`.
+    pub fn quasi_quantize_i16(
+        scale: f32,
+        threshold: f32,
+        growth: f32,
+        input: &[f32],
+        output: &mut [i16],
+    ) -> Option<()> {
+        assert_eq!(input.len(), output.len());
+        let token = X64V1Token::summon()?;
+        x86::quasi_quantize_i16_v1(token, scale, threshold, growth, input, output);
+        Some(())
+    }
+
+    /// Run `min_sum_striped_i8` under `X64V1Token`.
+    pub fn min_sum_striped_i8(
+        messages: &mut [i8],
+        degree: usize,
+        lanes: usize,
+        normalization: f32,
+        offset: f32,
+    ) -> Option<()> {
+        assert_eq!(messages.len(), degree * lanes);
+        let token = X64V1Token::summon()?;
+        x86::min_sum_striped_i8_v1(token, messages, degree, lanes, normalization, offset);
+        Some(())
+    }
+
+    /// Run `min_sum_striped_i16` under `X64V1Token`.
+    pub fn min_sum_striped_i16(
+        messages: &mut [i16],
+        degree: usize,
+        lanes: usize,
+        normalization: f32,
+        offset: f32,
+    ) -> Option<()> {
+        assert_eq!(messages.len(), degree * lanes);
+        let token = X64V1Token::summon()?;
+        x86::min_sum_striped_i16_v1(token, messages, degree, lanes, normalization, offset);
+        Some(())
+    }
+
+    /// Run `min_sum_striped_f32` under `X64V1Token`.
+    pub fn min_sum_striped_f32(
+        messages: &mut [f32],
+        degree: usize,
+        lanes: usize,
+        normalization: f32,
+        offset: f32,
+    ) -> Option<()> {
+        assert_eq!(messages.len(), degree * lanes);
+        let token = X64V1Token::summon()?;
+        x86::min_sum_striped_f32_v1(token, messages, degree, lanes, normalization, offset);
+        Some(())
+    }
 }
 
 /// Direct x86-64 `V2` (`SSE4.2`) kernel entry points when supported on the host.
@@ -265,6 +508,78 @@ pub mod x86_v2 {
     pub fn min_sum_i16(messages: &mut [i16], normalization: f32, offset: f32) -> Option<()> {
         let token = X64V2Token::summon()?;
         x86::min_sum_i16_v2(token, messages, normalization, offset);
+        Some(())
+    }
+
+    /// Run `uniform_quantize_i8` under `X64V2Token`.
+    pub fn uniform_quantize_i8(scale: f32, input: &[f32], output: &mut [i8]) -> Option<()> {
+        assert_eq!(input.len(), output.len());
+        let token = X64V2Token::summon()?;
+        x86::uniform_quantize_i8_v2(token, scale, input, output);
+        Some(())
+    }
+
+    /// Run `uniform_quantize_i16` under `X64V2Token`.
+    pub fn uniform_quantize_i16(scale: f32, input: &[f32], output: &mut [i16]) -> Option<()> {
+        assert_eq!(input.len(), output.len());
+        let token = X64V2Token::summon()?;
+        x86::uniform_quantize_i16_v2(token, scale, input, output);
+        Some(())
+    }
+
+    /// Run `quasi_quantize_i8` under `X64V2Token`.
+    pub fn quasi_quantize_i8(
+        scale: f32,
+        threshold: f32,
+        growth: f32,
+        input: &[f32],
+        output: &mut [i8],
+    ) -> Option<()> {
+        assert_eq!(input.len(), output.len());
+        let token = X64V2Token::summon()?;
+        x86::quasi_quantize_i8_v2(token, scale, threshold, growth, input, output);
+        Some(())
+    }
+
+    /// Run `quasi_quantize_i16` under `X64V2Token`.
+    pub fn quasi_quantize_i16(
+        scale: f32,
+        threshold: f32,
+        growth: f32,
+        input: &[f32],
+        output: &mut [i16],
+    ) -> Option<()> {
+        assert_eq!(input.len(), output.len());
+        let token = X64V2Token::summon()?;
+        x86::quasi_quantize_i16_v2(token, scale, threshold, growth, input, output);
+        Some(())
+    }
+
+    /// Run `min_sum_striped_i8` under `X64V2Token`.
+    pub fn min_sum_striped_i8(
+        messages: &mut [i8],
+        degree: usize,
+        lanes: usize,
+        normalization: f32,
+        offset: f32,
+    ) -> Option<()> {
+        assert_eq!(messages.len(), degree * lanes);
+        let token = X64V2Token::summon()?;
+        x86::min_sum_striped_i8_v2(token, messages, degree, lanes, normalization, offset);
+        Some(())
+    }
+
+    /// Run `min_sum_striped_i16` under `X64V2Token`.
+    pub fn min_sum_striped_i16(
+        messages: &mut [i16],
+        degree: usize,
+        lanes: usize,
+        normalization: f32,
+        offset: f32,
+    ) -> Option<()> {
+        assert_eq!(messages.len(), degree * lanes);
+        let token = X64V2Token::summon()?;
+        x86::min_sum_striped_i16_v2(token, messages, degree, lanes, normalization, offset);
         Some(())
     }
 }
@@ -396,6 +711,183 @@ pub mod x86_v3 {
         x86::hadamard_f32_v3(token, values);
         Some(())
     }
+
+    /// Run `inverse_hadamard_f32` under `X64V3Token`.
+    pub fn inverse_hadamard_f32(values: &mut [f32], inv: f32) -> Option<()> {
+        assert!(!values.is_empty() && values.len().is_power_of_two());
+        let token = X64V3Token::summon()?;
+        x86::inverse_hadamard_f32_v3(token, values, inv);
+        Some(())
+    }
+
+    /// Run `canonicalize_f32` under `X64V3Token`.
+    pub fn canonicalize_f32(values: &mut [f32]) -> Option<()> {
+        let token = X64V3Token::summon()?;
+        x86::canonicalize_f32_v3(token, values);
+        Some(())
+    }
+
+    /// Run `add_assign_f32` under `X64V3Token`.
+    pub fn add_assign_f32(dst: &mut [f32], src: &[f32]) -> Option<()> {
+        assert_eq!(dst.len(), src.len());
+        let token = X64V3Token::summon()?;
+        x86::add_assign_f32_v3(token, dst, src);
+        Some(())
+    }
+
+    /// Run `sub_assign_f32` under `X64V3Token`.
+    pub fn sub_assign_f32(dst: &mut [f32], src: &[f32]) -> Option<()> {
+        assert_eq!(dst.len(), src.len());
+        let token = X64V3Token::summon()?;
+        x86::sub_assign_f32_v3(token, dst, src);
+        Some(())
+    }
+
+    /// Run `all_finite_f32` under `X64V3Token`.
+    #[must_use]
+    pub fn all_finite_f32(values: &[f32]) -> Option<bool> {
+        let token = X64V3Token::summon()?;
+        Some(x86::all_finite_f32_v3(token, values))
+    }
+
+    /// Run `magnitudes_into_f32` under `X64V3Token`.
+    pub fn magnitudes_into_f32(values: &[f32], out: &mut [f32]) -> Option<()> {
+        assert_eq!(values.len(), out.len());
+        let token = X64V3Token::summon()?;
+        x86::magnitudes_into_f32_v3(token, values, out);
+        Some(())
+    }
+
+    /// Run `min_sum_f32` under `X64V3Token`.
+    pub fn min_sum_f32(messages: &mut [f32], normalization: f32, offset: f32) -> Option<()> {
+        let token = X64V3Token::summon()?;
+        x86::min_sum_f32_v3(token, messages, normalization, offset);
+        Some(())
+    }
+
+    /// Run `spa_fast_f64` under `X64V3Token`.
+    pub fn spa_fast_f64(scratch: &mut [f64]) -> Option<()> {
+        let token = X64V3Token::summon()?;
+        x86::spa_fast_f64_v3(token, scratch);
+        Some(())
+    }
+
+    /// Run `normalize_log_into_f32` under `X64V3Token`.
+    pub fn normalize_log_into_f32(src: &[f32], max: f32, dst: &mut [f32]) -> Option<()> {
+        assert_eq!(src.len(), dst.len());
+        let token = X64V3Token::summon()?;
+        x86::normalize_log_into_f32_v3(token, src, max, dst);
+        Some(())
+    }
+
+    /// Run `normalize_log_in_place_f32` under `X64V3Token`.
+    pub fn normalize_log_in_place_f32(values: &mut [f32], max: f32) -> Option<()> {
+        let token = X64V3Token::summon()?;
+        x86::normalize_log_in_place_f32_v3(token, values, max);
+        Some(())
+    }
+
+    /// Run `probabilities_to_log_f32` under `X64V3Token`.
+    pub fn probabilities_to_log_f32(probs: &[f32], max_p: f32, dst: &mut [f32]) -> Option<()> {
+        assert_eq!(probs.len(), dst.len());
+        let token = X64V3Token::summon()?;
+        x86::probabilities_to_log_f32_v3(token, probs, max_p, dst);
+        Some(())
+    }
+
+    /// Run `log_to_probabilities_f32` under `X64V3Token`.
+    pub fn log_to_probabilities_f32(log: &[f32], max: f32, out: &mut [f32]) -> Option<()> {
+        assert_eq!(log.len(), out.len());
+        let token = X64V3Token::summon()?;
+        x86::log_to_probabilities_f32_v3(token, log, max, out);
+        Some(())
+    }
+
+    /// Run `uniform_quantize_i8` under `X64V3Token`.
+    pub fn uniform_quantize_i8(scale: f32, input: &[f32], output: &mut [i8]) -> Option<()> {
+        assert_eq!(input.len(), output.len());
+        let token = X64V3Token::summon()?;
+        x86::uniform_quantize_i8_v3(token, scale, input, output);
+        Some(())
+    }
+
+    /// Run `uniform_quantize_i16` under `X64V3Token`.
+    pub fn uniform_quantize_i16(scale: f32, input: &[f32], output: &mut [i16]) -> Option<()> {
+        assert_eq!(input.len(), output.len());
+        let token = X64V3Token::summon()?;
+        x86::uniform_quantize_i16_v3(token, scale, input, output);
+        Some(())
+    }
+
+    /// Run `quasi_quantize_i8` under `X64V3Token`.
+    pub fn quasi_quantize_i8(
+        scale: f32,
+        threshold: f32,
+        growth: f32,
+        input: &[f32],
+        output: &mut [i8],
+    ) -> Option<()> {
+        assert_eq!(input.len(), output.len());
+        let token = X64V3Token::summon()?;
+        x86::quasi_quantize_i8_v3(token, scale, threshold, growth, input, output);
+        Some(())
+    }
+
+    /// Run `quasi_quantize_i16` under `X64V3Token`.
+    pub fn quasi_quantize_i16(
+        scale: f32,
+        threshold: f32,
+        growth: f32,
+        input: &[f32],
+        output: &mut [i16],
+    ) -> Option<()> {
+        assert_eq!(input.len(), output.len());
+        let token = X64V3Token::summon()?;
+        x86::quasi_quantize_i16_v3(token, scale, threshold, growth, input, output);
+        Some(())
+    }
+
+    /// Run `min_sum_striped_i8` under `X64V3Token`.
+    pub fn min_sum_striped_i8(
+        messages: &mut [i8],
+        degree: usize,
+        lanes: usize,
+        normalization: f32,
+        offset: f32,
+    ) -> Option<()> {
+        assert_eq!(messages.len(), degree * lanes);
+        let token = X64V3Token::summon()?;
+        x86::min_sum_striped_i8_v3(token, messages, degree, lanes, normalization, offset);
+        Some(())
+    }
+
+    /// Run `min_sum_striped_i16` under `X64V3Token`.
+    pub fn min_sum_striped_i16(
+        messages: &mut [i16],
+        degree: usize,
+        lanes: usize,
+        normalization: f32,
+        offset: f32,
+    ) -> Option<()> {
+        assert_eq!(messages.len(), degree * lanes);
+        let token = X64V3Token::summon()?;
+        x86::min_sum_striped_i16_v3(token, messages, degree, lanes, normalization, offset);
+        Some(())
+    }
+
+    /// Run `min_sum_striped_f32` under `X64V3Token`.
+    pub fn min_sum_striped_f32(
+        messages: &mut [f32],
+        degree: usize,
+        lanes: usize,
+        normalization: f32,
+        offset: f32,
+    ) -> Option<()> {
+        assert_eq!(messages.len(), degree * lanes);
+        let token = X64V3Token::summon()?;
+        x86::min_sum_striped_f32_v3(token, messages, degree, lanes, normalization, offset);
+        Some(())
+    }
 }
 
 /// Direct x86-64 `V4` (`AVX-512`) kernel entry points when supported on the host.
@@ -485,6 +977,213 @@ pub mod x86_v4 {
         assert!(!values.is_empty() && values.len().is_power_of_two());
         let token = X64V4Token::summon()?;
         x86::hadamard_f32_v4(token, values);
+        Some(())
+    }
+
+    /// Run `inverse_hadamard_f32` under `X64V4Token`.
+    pub fn inverse_hadamard_f32(values: &mut [f32], inv: f32) -> Option<()> {
+        assert!(!values.is_empty() && values.len().is_power_of_two());
+        let token = X64V4Token::summon()?;
+        x86::inverse_hadamard_f32_v4(token, values, inv);
+        Some(())
+    }
+
+    /// Run `canonicalize_i16` under `X64V4Token`.
+    pub fn canonicalize_i16(values: &mut [i16]) -> Option<()> {
+        let token = X64V4Token::summon()?;
+        x86::canonicalize_i16_v4(token, values);
+        Some(())
+    }
+
+    /// Run `hard_into_i16` under `X64V4Token`.
+    pub fn hard_into_i16(values: &[i16], bits: &mut [u8]) -> Option<()> {
+        assert_eq!(values.len(), bits.len());
+        let token = X64V4Token::summon()?;
+        x86::hard_into_i16_v4(token, values, bits);
+        Some(())
+    }
+
+    /// Run `magnitudes_into_i16` under `X64V4Token`.
+    pub fn magnitudes_into_i16(values: &[i16], out: &mut [i16]) -> Option<()> {
+        assert_eq!(values.len(), out.len());
+        let token = X64V4Token::summon()?;
+        x86::magnitudes_into_i16_v4(token, values, out);
+        Some(())
+    }
+
+    /// Run `min_sum_i16` under `X64V4Token`.
+    pub fn min_sum_i16(messages: &mut [i16], normalization: f32, offset: f32) -> Option<()> {
+        let token = X64V4Token::summon()?;
+        x86::min_sum_i16_v4(token, messages, normalization, offset);
+        Some(())
+    }
+
+    /// Run `canonicalize_f32` under `X64V4Token`.
+    pub fn canonicalize_f32(values: &mut [f32]) -> Option<()> {
+        let token = X64V4Token::summon()?;
+        x86::canonicalize_f32_v4(token, values);
+        Some(())
+    }
+
+    /// Run `add_assign_f32` under `X64V4Token`.
+    pub fn add_assign_f32(dst: &mut [f32], src: &[f32]) -> Option<()> {
+        assert_eq!(dst.len(), src.len());
+        let token = X64V4Token::summon()?;
+        x86::add_assign_f32_v4(token, dst, src);
+        Some(())
+    }
+
+    /// Run `sub_assign_f32` under `X64V4Token`.
+    pub fn sub_assign_f32(dst: &mut [f32], src: &[f32]) -> Option<()> {
+        assert_eq!(dst.len(), src.len());
+        let token = X64V4Token::summon()?;
+        x86::sub_assign_f32_v4(token, dst, src);
+        Some(())
+    }
+
+    /// Run `all_finite_f32` under `X64V4Token`.
+    #[must_use]
+    pub fn all_finite_f32(values: &[f32]) -> Option<bool> {
+        let token = X64V4Token::summon()?;
+        Some(x86::all_finite_f32_v4(token, values))
+    }
+
+    /// Run `magnitudes_into_f32` under `X64V4Token`.
+    pub fn magnitudes_into_f32(values: &[f32], out: &mut [f32]) -> Option<()> {
+        assert_eq!(values.len(), out.len());
+        let token = X64V4Token::summon()?;
+        x86::magnitudes_into_f32_v4(token, values, out);
+        Some(())
+    }
+
+    /// Run `min_sum_f32` under `X64V4Token`.
+    pub fn min_sum_f32(messages: &mut [f32], normalization: f32, offset: f32) -> Option<()> {
+        let token = X64V4Token::summon()?;
+        x86::min_sum_f32_v4(token, messages, normalization, offset);
+        Some(())
+    }
+
+    /// Run `spa_fast_f64` under `X64V4Token`.
+    pub fn spa_fast_f64(scratch: &mut [f64]) -> Option<()> {
+        let token = X64V4Token::summon()?;
+        x86::spa_fast_f64_v4(token, scratch);
+        Some(())
+    }
+
+    /// Run `normalize_log_into_f32` under `X64V4Token`.
+    pub fn normalize_log_into_f32(src: &[f32], max: f32, dst: &mut [f32]) -> Option<()> {
+        assert_eq!(src.len(), dst.len());
+        let token = X64V4Token::summon()?;
+        x86::normalize_log_into_f32_v4(token, src, max, dst);
+        Some(())
+    }
+
+    /// Run `normalize_log_in_place_f32` under `X64V4Token`.
+    pub fn normalize_log_in_place_f32(values: &mut [f32], max: f32) -> Option<()> {
+        let token = X64V4Token::summon()?;
+        x86::normalize_log_in_place_f32_v4(token, values, max);
+        Some(())
+    }
+
+    /// Run `probabilities_to_log_f32` under `X64V4Token`.
+    pub fn probabilities_to_log_f32(probs: &[f32], max_p: f32, dst: &mut [f32]) -> Option<()> {
+        assert_eq!(probs.len(), dst.len());
+        let token = X64V4Token::summon()?;
+        x86::probabilities_to_log_f32_v4(token, probs, max_p, dst);
+        Some(())
+    }
+
+    /// Run `log_to_probabilities_f32` under `X64V4Token`.
+    pub fn log_to_probabilities_f32(log: &[f32], max: f32, out: &mut [f32]) -> Option<()> {
+        assert_eq!(log.len(), out.len());
+        let token = X64V4Token::summon()?;
+        x86::log_to_probabilities_f32_v4(token, log, max, out);
+        Some(())
+    }
+
+    /// Run `uniform_quantize_i8` under `X64V4Token`.
+    pub fn uniform_quantize_i8(scale: f32, input: &[f32], output: &mut [i8]) -> Option<()> {
+        assert_eq!(input.len(), output.len());
+        let token = X64V4Token::summon()?;
+        x86::uniform_quantize_i8_v4(token, scale, input, output);
+        Some(())
+    }
+
+    /// Run `uniform_quantize_i16` under `X64V4Token`.
+    pub fn uniform_quantize_i16(scale: f32, input: &[f32], output: &mut [i16]) -> Option<()> {
+        assert_eq!(input.len(), output.len());
+        let token = X64V4Token::summon()?;
+        x86::uniform_quantize_i16_v4(token, scale, input, output);
+        Some(())
+    }
+
+    /// Run `quasi_quantize_i8` under `X64V4Token`.
+    pub fn quasi_quantize_i8(
+        scale: f32,
+        threshold: f32,
+        growth: f32,
+        input: &[f32],
+        output: &mut [i8],
+    ) -> Option<()> {
+        assert_eq!(input.len(), output.len());
+        let token = X64V4Token::summon()?;
+        x86::quasi_quantize_i8_v4(token, scale, threshold, growth, input, output);
+        Some(())
+    }
+
+    /// Run `quasi_quantize_i16` under `X64V4Token`.
+    pub fn quasi_quantize_i16(
+        scale: f32,
+        threshold: f32,
+        growth: f32,
+        input: &[f32],
+        output: &mut [i16],
+    ) -> Option<()> {
+        assert_eq!(input.len(), output.len());
+        let token = X64V4Token::summon()?;
+        x86::quasi_quantize_i16_v4(token, scale, threshold, growth, input, output);
+        Some(())
+    }
+
+    /// Run `min_sum_striped_i8` under `X64V4Token`.
+    pub fn min_sum_striped_i8(
+        messages: &mut [i8],
+        degree: usize,
+        lanes: usize,
+        normalization: f32,
+        offset: f32,
+    ) -> Option<()> {
+        assert_eq!(messages.len(), degree * lanes);
+        let token = X64V4Token::summon()?;
+        x86::min_sum_striped_i8_v4(token, messages, degree, lanes, normalization, offset);
+        Some(())
+    }
+
+    /// Run `min_sum_striped_i16` under `X64V4Token`.
+    pub fn min_sum_striped_i16(
+        messages: &mut [i16],
+        degree: usize,
+        lanes: usize,
+        normalization: f32,
+        offset: f32,
+    ) -> Option<()> {
+        assert_eq!(messages.len(), degree * lanes);
+        let token = X64V4Token::summon()?;
+        x86::min_sum_striped_i16_v4(token, messages, degree, lanes, normalization, offset);
+        Some(())
+    }
+
+    /// Run `min_sum_striped_f32` under `X64V4Token`.
+    pub fn min_sum_striped_f32(
+        messages: &mut [f32],
+        degree: usize,
+        lanes: usize,
+        normalization: f32,
+        offset: f32,
+    ) -> Option<()> {
+        assert_eq!(messages.len(), degree * lanes);
+        let token = X64V4Token::summon()?;
+        x86::min_sum_striped_f32_v4(token, messages, degree, lanes, normalization, offset);
         Some(())
     }
 }

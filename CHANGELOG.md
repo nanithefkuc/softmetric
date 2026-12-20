@@ -6,8 +6,28 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `softmetric::ops::min_sum_extrinsic_striped` for zero-allocation inter-frame
+  striped min-sum decoding across `i8`, `i16`, and `f32` LLRs.
+  [#7](https://github.com/nanithefkuc/softmetric/issues/7).
+
 ### Changed
 
+- Added safe `#[archmage::attune]` x86 SIMD (`V1`/`V2`/`V3`/`V4`) and
+  single-pass scalar kernels for uniform and quasi-uniform quantization.
+  [#3](https://github.com/nanithefkuc/softmetric/issues/3).
+- Added x86 SIMD kernels for `f32` bulk and min-sum ops plus `V4` `i16`
+  kernels, pure-integer OMS adjustment paths, and single-patch `min_index`
+  writes.
+  [#4](https://github.com/nanithefkuc/softmetric/issues/4).
+- Added exact Cody–Waite/Estrin x86 `V3`/`V4` `exp_f64` and `ln_f64` kernels
+  and stack scratch for the `sum_product_extrinsic` fast path.
+  [#5](https://github.com/nanithefkuc/softmetric/issues/5).
+- Eliminated the duplicate `exp_f64` pass in `log_to_probabilities_with_max`
+  and added x86 `V3`/`V4` kernels for q-ary log normalization, probability
+  conversion, and register-fused Walsh–Hadamard transforms.
+  [#6](https://github.com/nanithefkuc/softmetric/issues/6).
 - Relaxed dependency requirements in `Cargo.toml` from exact (`=`) pins to SemVer caret floors and migrated SIMD kernels (`x86_64`, `aarch64`, `wasm32`) to `#[archmage::attune]`.
 
 ## [0.1.0] - 2026-12-14

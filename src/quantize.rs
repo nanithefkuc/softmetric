@@ -12,14 +12,6 @@ pub const QUASI_THRESHOLD: f32 = 16.0;
 /// Frozen high-range spacing multiplier above [`QUASI_THRESHOLD`].
 pub const QUASI_GROWTH: f32 = 4.0;
 
-#[inline]
-#[allow(clippy::cast_possible_truncation)]
-fn finite_scaled_to_llr<L: Llr>(scaled: f64) -> L {
-    let bound = f64::from(L::MAX.to_f32());
-    let clamped = scaled.clamp(-bound, bound) as f32;
-    L::from_f32(clamped)
-}
-
 /// Uniform real-to-fixed LLR quantization.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct UniformQuantizer<L> {
@@ -70,7 +62,7 @@ impl<L: Llr> UniformQuantizer<L> {
             return L::INFINITY.neg_sat();
         }
         let scaled = f64::from(llr) * f64::from(self.scale);
-        finite_scaled_to_llr(scaled)
+        L::from_finite_scaled_f64(scaled)
     }
 
     /// Quantize a real channel slice into caller-owned storage.
@@ -81,9 +73,7 @@ impl<L: Llr> UniformQuantizer<L> {
     #[track_caller]
     pub fn quantize_into(self, input: &[f32], output: &mut [L]) {
         assert_eq!(input.len(), output.len(), "quantization length mismatch");
-        for (source, destination) in input.iter().zip(output) {
-            *destination = self.quantize(*source);
-        }
+        L::dispatch_uniform_quantize_into(self.scale, input, output);
     }
 }
 
@@ -189,7 +179,7 @@ impl<L: Llr> QuasiUniformQuantizer<L> {
             threshold + (scaled - threshold) / f64::from(self.growth)
         };
         let signed = if llr < 0.0 { -magnitude } else { magnitude };
-        finite_scaled_to_llr(signed)
+        L::from_finite_scaled_f64(signed)
     }
 
     /// Quantize a real channel slice into caller-owned storage.
@@ -200,9 +190,7 @@ impl<L: Llr> QuasiUniformQuantizer<L> {
     #[track_caller]
     pub fn quantize_into(self, input: &[f32], output: &mut [L]) {
         assert_eq!(input.len(), output.len(), "quantization length mismatch");
-        for (source, destination) in input.iter().zip(output) {
-            *destination = self.quantize(*source);
-        }
+        L::dispatch_quasi_quantize_into(self.scale, self.threshold, self.growth, input, output);
     }
 }
 
