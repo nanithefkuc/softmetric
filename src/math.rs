@@ -5,6 +5,9 @@
 
 use core::f64::consts::LN_2;
 
+/// Cody-Waite low part of `ln(2)` in `f64` (high part is `core::f64::consts::LN_2`).
+pub(crate) const LN2_LO: f64 = 2.319_046_813_846_299e-17;
+
 /// Core `exp(x)` in `f64` valid for `x in [-105.0, 89.0]`.
 #[inline]
 #[allow(clippy::cast_possible_truncation, clippy::cast_lossless)]
@@ -14,7 +17,6 @@ pub(crate) fn exp_f64(x: f64) -> f64 {
     // so `k * LN2_HI` is exact for |k| <= 200).
     const LOG2_E: f64 = core::f64::consts::LOG2_E;
     const LN2_HI: f64 = LN_2;
-    const LN2_LO: f64 = 2.319_046_813_846_299e-17;
 
     let scaled = x * LOG2_E;
     let k_f64 = if scaled >= 0.0 {

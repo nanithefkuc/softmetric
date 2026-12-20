@@ -2,9 +2,11 @@
 
 use crate::MetricError;
 use crate::kernel;
-use crate::math;
 
 pub(crate) fn validate_log_row(row_idx: usize, values: &[f32]) -> Result<f32, MetricError> {
+    if let Some(max) = kernel::validate_log_row_max_f32(values) {
+        return Ok(max);
+    }
     let mut max = f32::NEG_INFINITY;
     for (sym_idx, &v) in values.iter().enumerate() {
         if v.is_nan() || v == f32::INFINITY {
@@ -26,22 +28,7 @@ pub(crate) fn validate_log_row(row_idx: usize, values: &[f32]) -> Result<f32, Me
 #[allow(clippy::cast_possible_truncation)]
 pub(crate) fn write_normalized_log_row(src: &[f32], max: f32, dst: &mut [f32]) {
     debug_assert_eq!(src.len(), dst.len());
-    let max_f64 = f64::from(max);
-    for (&v, d) in src.iter().zip(dst.iter_mut()) {
-        if v == f32::NEG_INFINITY {
-            *d = f32::NEG_INFINITY;
-        } else {
-            let diff = (f64::from(v) - max_f64) as f32;
-            if diff == 0.0 {
-                *d = 0.0;
-            } else if diff == f32::NEG_INFINITY {
-                // Finite subtraction underflow/overflow stays finite, never -INFINITY.
-                *d = -f32::MAX;
-            } else {
-                *d = diff;
-            }
-        }
-    }
+    kernel::normalize_log_into_f32(src, max, dst);
 }
 
 pub(crate) fn validate_probability_row(row_idx: usize, probs: &[f32]) -> Result<f32, MetricError> {
@@ -66,17 +53,7 @@ pub(crate) fn validate_probability_row(row_idx: usize, probs: &[f32]) -> Result<
 #[allow(clippy::cast_possible_truncation)]
 pub(crate) fn write_probabilities_as_log_row(probs: &[f32], max_p: f32, dst: &mut [f32]) {
     debug_assert_eq!(probs.len(), dst.len());
-    let ln_max = math::ln_f64(f64::from(max_p));
-    for (&p, d) in probs.iter().zip(dst.iter_mut()) {
-        if p == 0.0 {
-            *d = f32::NEG_INFINITY;
-        } else if p == max_p {
-            *d = 0.0;
-        } else {
-            let diff = (math::ln_f64(f64::from(p)) - ln_max) as f32;
-            *d = if diff == 0.0 { 0.0 } else { diff };
-        }
-    }
+    kernel::probabilities_to_log_f32(probs, max_p, dst);
 }
 
 pub(crate) fn probabilities_to_log_row(
@@ -89,33 +66,9 @@ pub(crate) fn probabilities_to_log_row(
     Ok(())
 }
 
-#[allow(clippy::cast_possible_truncation)]
 fn log_to_probabilities_with_max(log: &[f32], max: f32, out: &mut [f32]) {
     debug_assert_eq!(log.len(), out.len());
-    let max_f64 = f64::from(max);
-    let mut sum = 0.0f64;
-    for &v in log {
-        if v != f32::NEG_INFINITY {
-            let shifted = f64::from(v) - max_f64;
-            if shifted > -104.5 {
-                sum += math::exp_f64(shifted);
-            }
-        }
-    }
-    let inv_sum = 1.0 / sum;
-    for (&v, dst) in log.iter().zip(out.iter_mut()) {
-        if v == f32::NEG_INFINITY {
-            *dst = 0.0;
-        } else {
-            let shifted = f64::from(v) - max_f64;
-            if shifted <= -104.5 {
-                *dst = 0.0;
-            } else {
-                let prob = (math::exp_f64(shifted) * inv_sum) as f32;
-                *dst = prob.clamp(0.0, 1.0);
-            }
-        }
-    }
+    kernel::log_to_probabilities_f32(log, max, out);
 }
 
 #[inline]
@@ -134,25 +87,12 @@ pub(crate) fn log_to_probabilities_validated(log: &[f32], out: &mut [f32]) {
 ///
 /// Returns [`MetricError::InvalidReliability`] if any entry is `NaN` or `+∞`,
 /// or [`MetricError::ImpossibleRow`] if `values` is empty or all `-∞`.
-#[allow(clippy::cast_possible_truncation)]
 pub fn normalize_log(values: &mut [f32]) -> Result<(), MetricError> {
-    let max = validate_log_row(0, values)?;
-    let max_f64 = f64::from(max);
-    for slot in values.iter_mut() {
-        let v = *slot;
-        if v == f32::NEG_INFINITY {
-            *slot = f32::NEG_INFINITY;
-        } else {
-            let diff = (f64::from(v) - max_f64) as f32;
-            if diff == 0.0 {
-                *slot = 0.0;
-            } else if diff == f32::NEG_INFINITY {
-                *slot = -f32::MAX;
-            } else {
-                *slot = diff;
-            }
-        }
+    if kernel::validate_and_normalize_log_in_place_f32(values) {
+        return Ok(());
     }
+    let max = validate_log_row(0, values)?;
+    kernel::normalize_log_in_place_f32(values, max);
     Ok(())
 }
 
@@ -238,11 +178,8 @@ pub fn inverse_hadamard_in_place(values: &mut [f32]) {
         len != 0 && len.is_power_of_two(),
         "inverse_hadamard_in_place: length {len} must be a nonzero power of two"
     );
-    kernel::hadamard_f32(values);
     let inv = 1.0f32 / (len as f32);
-    for slot in values.iter_mut() {
-        *slot *= inv;
-    }
+    kernel::inverse_hadamard_f32(values, inv);
 }
 
 /// Rank and select up to `k` indices of surviving (`!= -∞`, non-`NaN`) entries

@@ -17,6 +17,22 @@ pub(crate) mod sealed {
         fn dispatch_hard_into(values: &[Self], bits: &mut [u8]);
         fn dispatch_magnitudes_into(values: &[Self], out: &mut [Self]);
         fn dispatch_min_sum(messages: &mut [Self], normalization: f32, offset: f32);
+        fn dispatch_min_sum_striped(
+            messages: &mut [Self],
+            degree: usize,
+            lanes: usize,
+            normalization: f32,
+            offset: f32,
+        );
+        fn from_finite_scaled_f64(scaled: f64) -> Self;
+        fn dispatch_uniform_quantize_into(scale: f32, input: &[f32], output: &mut [Self]);
+        fn dispatch_quasi_quantize_into(
+            scale: f32,
+            threshold: f32,
+            growth: f32,
+            input: &[f32],
+            output: &mut [Self],
+        );
     }
 
     impl Sealed for i8 {
@@ -55,6 +71,38 @@ pub(crate) mod sealed {
         #[inline]
         fn dispatch_min_sum(messages: &mut [Self], normalization: f32, offset: f32) {
             kernel::min_sum_i8(messages, normalization, offset);
+        }
+
+        #[inline]
+        fn dispatch_min_sum_striped(
+            messages: &mut [Self],
+            degree: usize,
+            lanes: usize,
+            normalization: f32,
+            offset: f32,
+        ) {
+            kernel::min_sum_striped_i8(messages, degree, lanes, normalization, offset);
+        }
+
+        #[inline]
+        fn from_finite_scaled_f64(scaled: f64) -> Self {
+            kernel::scalar::finite_scaled_to_i8(scaled)
+        }
+
+        #[inline]
+        fn dispatch_uniform_quantize_into(scale: f32, input: &[f32], output: &mut [Self]) {
+            kernel::uniform_quantize_i8(scale, input, output);
+        }
+
+        #[inline]
+        fn dispatch_quasi_quantize_into(
+            scale: f32,
+            threshold: f32,
+            growth: f32,
+            input: &[f32],
+            output: &mut [Self],
+        ) {
+            kernel::quasi_quantize_i8(scale, threshold, growth, input, output);
         }
     }
 
@@ -95,6 +143,38 @@ pub(crate) mod sealed {
         fn dispatch_min_sum(messages: &mut [Self], normalization: f32, offset: f32) {
             kernel::min_sum_i16(messages, normalization, offset);
         }
+
+        #[inline]
+        fn dispatch_min_sum_striped(
+            messages: &mut [Self],
+            degree: usize,
+            lanes: usize,
+            normalization: f32,
+            offset: f32,
+        ) {
+            kernel::min_sum_striped_i16(messages, degree, lanes, normalization, offset);
+        }
+
+        #[inline]
+        fn from_finite_scaled_f64(scaled: f64) -> Self {
+            kernel::scalar::finite_scaled_to_i16(scaled)
+        }
+
+        #[inline]
+        fn dispatch_uniform_quantize_into(scale: f32, input: &[f32], output: &mut [Self]) {
+            kernel::uniform_quantize_i16(scale, input, output);
+        }
+
+        #[inline]
+        fn dispatch_quasi_quantize_into(
+            scale: f32,
+            threshold: f32,
+            growth: f32,
+            input: &[f32],
+            output: &mut [Self],
+        ) {
+            kernel::quasi_quantize_i16(scale, threshold, growth, input, output);
+        }
     }
 
     impl Sealed for f32 {
@@ -102,22 +182,22 @@ pub(crate) mod sealed {
 
         #[inline]
         fn dispatch_canonicalize_in_place(values: &mut [Self]) {
-            kernel::scalar::canonicalize_in_place(values);
+            kernel::canonicalize_f32(values);
         }
 
         #[inline]
         fn dispatch_add_assign(dst: &mut [Self], src: &[Self]) {
-            kernel::scalar::add_assign(dst, src);
+            kernel::add_assign_f32(dst, src);
         }
 
         #[inline]
         fn dispatch_sub_assign(dst: &mut [Self], src: &[Self]) {
-            kernel::scalar::sub_assign(dst, src);
+            kernel::sub_assign_f32(dst, src);
         }
 
         #[inline]
         fn dispatch_all_finite(values: &[Self]) -> bool {
-            kernel::scalar::all_finite_f32(values)
+            kernel::all_finite_f32(values)
         }
 
         #[inline]
@@ -127,12 +207,44 @@ pub(crate) mod sealed {
 
         #[inline]
         fn dispatch_magnitudes_into(values: &[Self], out: &mut [Self]) {
-            kernel::scalar::magnitudes_into(values, out);
+            kernel::magnitudes_into_f32(values, out);
         }
 
         #[inline]
         fn dispatch_min_sum(messages: &mut [Self], normalization: f32, offset: f32) {
-            kernel::scalar::min_sum_f32(messages, normalization, offset);
+            kernel::min_sum_f32(messages, normalization, offset);
+        }
+
+        #[inline]
+        fn dispatch_min_sum_striped(
+            messages: &mut [Self],
+            degree: usize,
+            lanes: usize,
+            normalization: f32,
+            offset: f32,
+        ) {
+            kernel::min_sum_striped_f32(messages, degree, lanes, normalization, offset);
+        }
+
+        #[inline]
+        fn from_finite_scaled_f64(scaled: f64) -> Self {
+            kernel::scalar::finite_scaled_to_f32(scaled)
+        }
+
+        #[inline]
+        fn dispatch_uniform_quantize_into(scale: f32, input: &[f32], output: &mut [Self]) {
+            kernel::scalar::uniform_quantize_f32(scale, input, output);
+        }
+
+        #[inline]
+        fn dispatch_quasi_quantize_into(
+            scale: f32,
+            threshold: f32,
+            growth: f32,
+            input: &[f32],
+            output: &mut [Self],
+        ) {
+            kernel::scalar::quasi_quantize_f32(scale, threshold, growth, input, output);
         }
     }
 }

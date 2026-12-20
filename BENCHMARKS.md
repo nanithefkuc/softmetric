@@ -17,7 +17,7 @@
 
 | Setting | Value |
 | --- | --- |
-| Crate | `softmetric` `0.1.0` (`fgf = "=4.5.0"`, `simdispatch = "=0.2.1"`, `archmage = "=0.9.33"`), features `std,simd,simd512` |
+| Crate | `softmetric` `0.1.1` (`fgf = "4.5.0"`, `simdispatch = "0.2.1"`, `archmage = "0.9.33"`; `benches/compare` resolves `fgf 4.5.1`), features `std,simd,simd512` |
 | Harness | Standalone unpublished package `benches/compare/`, Criterion `0.8.2` |
 | Build profile | `bench` (`lto = "thin"`, `codegen-units = 1`, no custom `RUSTFLAGS`; AFF3CT C++ built with `-O3 -std=c++17`) |
 | Execution | Single-threaded (`RAYON_NUM_THREADS=1`), exclusive host benchmark lock, isolated core pin, ASLR disabled (`setarch -R`) |
@@ -37,14 +37,14 @@ Deterministic real-to-fixed LLR quantization on interior finite inputs avoiding 
 
 | Format | Elements | `softmetric` (`µs/op`) | `syndrome` (`µs/op`) | `softmetric` (`Melem/s`) | `syndrome` (`Melem/s`) |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `i8` (`UniformQuantizer<i8>`) | 64 | 0.169 / 0.305 | 0.116 / 0.254 | 378 / 210 | 551 / 252 |
-| `i8` (`UniformQuantizer<i8>`) | 1024 | 2.68 / 4.80 | 1.87 / 4.07 | 383 / 214 | 547 / 252 |
-| `i8` (`UniformQuantizer<i8>`) | 4096 | 10.7 / 19.2 | 7.45 / 16.3 | 383 / 214 | 550 / 252 |
-| `i16` (`UniformQuantizer<i16>`) | 64 | 0.170 / 0.306 | 0.117 / 0.257 | 376 / 209 | 546 / 249 |
-| `i16` (`UniformQuantizer<i16>`) | 1024 | 2.68 / 4.80 | 1.87 / 4.10 | 382 / 213 | 548 / 249 |
-| `i16` (`UniformQuantizer<i16>`) | 4096 | 10.7 / 19.2 | 7.46 / 16.4 | 383 / 214 | 549 / 250 |
+| `i8` (`UniformQuantizer<i8>`) | 64 | 0.0420 / 0.0346 | 0.116 / 0.255 | 1520 / 1850 | 550 / 251 |
+| `i8` (`UniformQuantizer<i8>`) | 1024 | 0.630 / 0.511 | 1.87 / 4.07 | 1630 / 2000 | 547 / 251 |
+| `i8` (`UniformQuantizer<i8>`) | 4096 | 2.51 / 2.04 | 7.49 / 16.3 | 1630 / 2010 | 547 / 252 |
+| `i16` (`UniformQuantizer<i16>`) | 64 | 0.0406 / 0.0343 | 0.117 / 0.258 | 1570 / 1860 | 546 / 248 |
+| `i16` (`UniformQuantizer<i16>`) | 1024 | 0.623 / 0.510 | 1.87 / 4.12 | 1640 / 2010 | 548 / 249 |
+| `i16` (`UniformQuantizer<i16>`) | 4096 | 2.44 / 2.04 | 7.46 / 16.4 | 1680 / 2010 | 549 / 249 |
 
-`softmetric` explicitly checks `NaN`, `±∞`, and finite-to-sentinel boundary clamping (`±MAX` distinct from `±INFINITY`) using widened `f64` intermediates to avoid `f32` scale overflow, while `syndrome` executes an unchecked `f32` multiply-round-clamp loop.
+`softmetric` explicitly checks `NaN`, `±∞`, and finite-to-sentinel boundary clamping (`±MAX` distinct from `±INFINITY`) using widened `f64` intermediates inside AVX2/AVX-512 SIMD kernels to avoid `f32` scale overflow, outperforming `syndrome`'s unchecked scalar `f32` multiply-round-clamp loop on both hosts (`2.77x–3.05x` on Golden Cove; `7.36x–8.08x` on Willow Cove).
 
 ## Single-Parity Check-Node Extrinsic Updates
 
@@ -52,19 +52,19 @@ Single check-node extrinsic update over identical degree-`d` slices. `softmetric
 
 | Rule | Degree | `softmetric` native (`ns/op`) | `softmetric` scalar (`ns/op`) | `aff3ct` (`ns/op`) | `softmetric` (`Melem/s`) | `aff3ct` (`Melem/s`) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `OMS` (`i8`, `beta=1`) | 6 | 21.0 / 40.0 | 21.0 / 40.0 | 12.9 / 29.0 | 286 / 150 | 465 / 207 |
-| `OMS` (`i8`, `beta=1`) | 24 | 51.8 / 101 | 52.2 / 100 | 40.6 / 85.5 | 463 / 239 | 591 / 281 |
-| `OMS` (`i8`, `beta=1`) | 64 | 27.6 / 89.7 | 104 / 218 | 99.4 / 199 | 2320 / 714 | 644 / 322 |
-| `NMS` (`f32`, `alpha=0.75`) | 6 | 14.9 / 26.2 | 14.6 / 26.1 | 11.4 / 19.1 | 402 / 229 | 528 / 315 |
-| `NMS` (`f32`, `alpha=0.75`) | 24 | 53.4 / 86.6 | 53.3 / 86.3 | 34.4 / 60.7 | 450 / 277 | 698 / 396 |
-| `NMS` (`f32`, `alpha=0.75`) | 64 | 144 / 226 | 144 / 226 | 96.3 / 161 | 444 / 283 | 665 / 398 |
-| `SPA` (`f32`) | 6 | 100 / 191 | 100 / 190 | 66.2 / 165 | 59.9 / 31.5 | 90.6 / 36.5 |
-| `SPA` (`f32`) | 24 | 351 / 686 | 351 / 698 | 151 / 367 | 68.4 / 35.0 | 159 / 65.4 |
-| `SPA` (`f32`) | 64 | 910 / 1770 | 910 / 1760 | 363 / 882 | 70.3 / 36.2 | 177 / 72.5 |
+| `OMS` (`i8`, `beta=1`) | 6 | 16.5 / 30.7 | 16.4 / 30.7 | 12.9 / 29.0 | 364 / 195 | 464 / 207 |
+| `OMS` (`i8`, `beta=1`) | 24 | 30.5 / 64.8 | 32.7 / 65.1 | 40.6 / 85.4 | 786 / 371 | 591 / 281 |
+| `OMS` (`i8`, `beta=1`) | 64 | 20.3 / 37.6 | 71.2 / 143 | 105 / 197 | 3150 / 1700 | 612 / 325 |
+| `NMS` (`f32`, `alpha=0.75`) | 6 | 16.0 / 25.1 | 15.6 / 25.1 | 11.4 / 19.1 | 375 / 239 | 528 / 314 |
+| `NMS` (`f32`, `alpha=0.75`) | 24 | 20.0 / 45.5 | 36.3 / 58.2 | 35.8 / 60.6 | 1200 / 528 | 671 / 396 |
+| `NMS` (`f32`, `alpha=0.75`) | 64 | 27.7 / 68.4 | 100 / 152 | 95.3 / 161 | 2310 / 936 | 672 / 397 |
+| `SPA` (`f32`) | 6 | 71.8 / 132 | 83.2 / 151 | 66.3 / 164 | 83.5 / 45.3 | 90.5 / 36.5 |
+| `SPA` (`f32`) | 24 | 155 / 266 | 273 / 542 | 150 / 367 | 155 / 90.1 | 160 / 65.3 |
+| `SPA` (`f32`) | 64 | 413 / 662 | 721 / 1360 | 363 / 883 | 155 / 96.6 | 177 / 72.5 |
 
 Notes:
-- At `deg = 64`, `softmetric` dispatches `OMS` (`i8`) to vectorized `_mm_minpos_epu16` + parity movemask kernels, outperforming AFF3CT's header-only scalar update by `3.60x` (Golden Cove) and `2.22x` (Willow Cove). Degrees below 32 stay on the scalar path so dispatch and tail transitions do not penalize tiny checks.
-- `softmetric`'s `SPA` (`sum_product_extrinsic_with_scratch`) evaluates pure-Rust `#![no_std]` `f64` transcendental series (`exp_f64`/`ln_f64`) so `std` and `no_std` targets produce identical bit-level behavior across edge regimes, whereas AFF3CT `Update_rule_SPA<float>` delegates to platform `<cmath>` `std::tanh`/`std::atanh` in `float`.
+- At `deg = 24` and `deg = 64`, `softmetric` beats AFF3CT on both `OMS` (`i8`) and `NMS` (`f32`) across both hosts (at `deg = 64`, `5.15x` / `5.23x` faster for `OMS` and `3.44x` / `2.35x` faster for `NMS`). `V4` delegates short `i8` checks (`< 64`), `i16` checks (`< 128`), and `f32` checks (`< 16`) to `V3` to avoid 512-bit transition overhead; degrees below 16 (`i8`/`i16`) or 8 (`f32`) stay scalar.
+- `softmetric`'s `SPA` (`sum_product_extrinsic_with_scratch`) evaluates pure-Rust `#![no_std]` Cody–Waite/Estrin `f64` series (`exp_f64`/`ln_f64`) with AVX2/AVX-512 kernels and stack scratch, beating AFF3CT `<cmath>` across all three measured degrees on Willow Cove (`V4`) while keeping bit-identical behavior across `std` and `no_std`.
 
 ## `softmetric` Public-API Baselines (No Direct Permissive Competitor)
 
@@ -74,59 +74,59 @@ No standalone permissive competitor crate was found for sentinel-aware disjoint 
 
 | Operation | Elements | Native SIMD (`ns/op`) | `SIMD_BACKEND=scalar` (`ns/op`) | Speedup | Native Throughput (`Gelem/s`) |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `canonicalize_in_place::<i8>` | 64 | 3.31 / 5.01 | 4.82 / 9.36 | 1.46x / 1.87x | 19.3 / 12.8 |
-| `canonicalize_in_place::<i8>` | 1024 | 24.2 / 19.4 | 66.5 / 113 | 2.75x / 5.85x | 42.3 / 52.8 |
-| `canonicalize_in_place::<i8>` | 4096 | 95.6 / 59.6 | 266 / 420 | 2.78x / 7.05x | 42.8 / 68.7 |
-| `add_assign::<i8>` | 64 | 5.33 / 14.9 | 14.3 / 25.8 | 2.67x / 1.73x | 12.0 / 4.29 |
-| `add_assign::<i8>` | 1024 | 54.4 / 59.6 | 226 / 371 | 4.16x / 6.23x | 18.8 / 17.2 |
-| `add_assign::<i8>` | 4096 | 222 / 217 | 917 / 1490 | 4.13x / 6.88x | 18.5 / 18.9 |
-| `sub_assign::<i8>` | 64 | 5.33 / 14.6 | 19.4 / 34.3 | 3.65x / 2.35x | 12.0 / 4.38 |
-| `sub_assign::<i8>` | 1024 | 54.6 / 59.9 | 306 / 521 | 5.61x / 8.70x | 18.8 / 17.1 |
-| `sub_assign::<i8>` | 4096 | 227 / 216 | 1280 / 2200 | 5.64x / 10.2x | 18.1 / 18.9 |
-| `hard_into::<i8>` | 64 | 3.62 / 7.02 | 3.73 / 5.68 | 1.03x / 0.81x | 17.7 / 9.12 |
-| `hard_into::<i8>` | 1024 | 11.5 / 17.3 | 15.1 / 38.6 | 1.32x / 2.23x | 89.4 / 59.1 |
-| `hard_into::<i8>` | 4096 | 38.7 / 60.8 | 57.2 / 129 | 1.48x / 2.12x | 106 / 67.3 |
-| `magnitudes_into::<i8>` | 64 | 3.84 / 7.35 | 5.33 / 10.7 | 1.39x / 1.45x | 16.7 / 8.71 |
-| `magnitudes_into::<i8>` | 1024 | 21.0 / 21.4 | 75.7 / 129 | 3.61x / 6.02x | 48.8 / 47.9 |
-| `magnitudes_into::<i8>` | 4096 | 79.1 / 89.9 | 305 / 484 | 3.86x / 5.39x | 51.8 / 45.6 |
-| `add_assign::<i16>` | 64 | 9.61 / 17.1 | 17.6 / 33.4 | 1.83x / 1.95x | 6.66 / 3.73 |
-| `add_assign::<i16>` | 1024 | 128 / 114 | 277 / 449 | 2.16x / 3.95x | 8.00 / 9.01 |
-| `add_assign::<i16>` | 4096 | 515 / 455 | 1130 / 1880 | 2.20x / 4.12x | 7.96 / 9.00 |
+| `canonicalize_in_place::<i8>` | 64 | 3.33 / 5.35 | 4.79 / 9.02 | 1.44x / 1.69x | 19.2 / 12.0 |
+| `canonicalize_in_place::<i8>` | 1024 | 24.2 / 14.3 | 66.4 / 114 | 2.74x / 7.94x | 42.3 / 71.4 |
+| `canonicalize_in_place::<i8>` | 4096 | 95.6 / 60.4 | 266 / 419 | 2.78x / 6.94x | 42.8 / 67.8 |
+| `add_assign::<i8>` | 64 | 6.32 / 13.9 | 14.4 / 24.9 | 2.29x / 1.78x | 10.1 / 4.59 |
+| `add_assign::<i8>` | 1024 | 54.7 / 56.2 | 228 / 365 | 4.18x / 6.50x | 18.7 / 18.2 |
+| `add_assign::<i8>` | 4096 | 227 / 219 | 918 / 1470 | 4.04x / 6.70x | 18.0 / 18.7 |
+| `sub_assign::<i8>` | 64 | 6.28 / 13.8 | 19.7 / 33.9 | 3.13x / 2.45x | 10.2 / 4.63 |
+| `sub_assign::<i8>` | 1024 | 54.7 / 55.9 | 307 / 515 | 5.61x / 9.20x | 18.7 / 18.3 |
+| `sub_assign::<i8>` | 4096 | 222 / 219 | 1290 / 2180 | 5.80x / 9.95x | 18.4 / 18.7 |
+| `hard_into::<i8>` | 64 | 3.42 / 6.35 | 3.31 / 6.35 | 0.968x / 1.00x | 18.7 / 10.1 |
+| `hard_into::<i8>` | 1024 | 9.60 / 14.1 | 15.4 / 34.1 | 1.60x / 2.42x | 107 / 72.7 |
+| `hard_into::<i8>` | 4096 | 32.1 / 66.2 | 56.1 / 102 | 1.74x / 1.55x | 127 / 61.9 |
+| `magnitudes_into::<i8>` | 64 | 3.84 / 5.01 | 5.33 / 10.6 | 1.39x / 2.11x | 16.7 / 12.8 |
+| `magnitudes_into::<i8>` | 1024 | 20.6 / 22.7 | 75.8 / 127 | 3.67x / 5.61x | 49.6 / 45.1 |
+| `magnitudes_into::<i8>` | 4096 | 82.4 / 87.5 | 302 / 484 | 3.66x / 5.53x | 49.7 / 46.8 |
+| `add_assign::<i16>` | 64 | 9.82 / 16.3 | 17.3 / 31.4 | 1.77x / 1.93x | 6.51 / 3.93 |
+| `add_assign::<i16>` | 1024 | 129 / 108 | 278 / 447 | 2.15x / 4.15x | 7.94 / 9.50 |
+| `add_assign::<i16>` | 4096 | 515 / 451 | 1140 / 1870 | 2.21x / 4.15x | 7.96 / 9.08 |
 
-For `hard_into::<i8>` at 64 bytes on Willow Cove, the compiler auto-vectorizes the tiny 64-byte scalar loop in AVX2 without a 512-bit transition, making scalar slightly faster at 64 elements before explicit AVX-512 kernels take over at `1024–4096` elements.
+For `hard_into::<i8>` at 64 bytes, the compiler auto-vectorizes the tiny scalar loop cleanly, matching or slightly edging explicit dispatch before SIMD kernels pull far ahead at `1024–4096` elements.
 
 ### Fixed-Point Normalized Min-Sum (`i8` & `i16`)
 
 | Operation | Degree | Native SIMD (`ns/op`) | `SIMD_BACKEND=scalar` (`ns/op`) | Speedup |
 | --- | ---: | ---: | ---: | ---: |
-| `min_sum_extrinsic::<i8>` (`alpha=0.75`) | 6 | 21.0 / 40.0 | 21.0 / 40.0 | 1.00x / 1.00x |
-| `min_sum_extrinsic::<i8>` (`alpha=0.75`) | 24 | 52.2 / 101 | 52.0 / 100 | 1.00x / 0.99x |
-| `min_sum_extrinsic::<i8>` (`alpha=0.75`) | 64 | 27.6 / 89.6 | 104 / 217 | 3.77x / 2.42x |
-| `min_sum_extrinsic::<i16>` (`alpha=0.75`) | 6 | 17.4 / 34.6 | 17.3 / 34.6 | 1.00x / 1.00x |
-| `min_sum_extrinsic::<i16>` (`alpha=0.75`) | 24 | 45.1 / 74.7 | 44.0 / 84.8 | 0.98x / 1.14x |
-| `min_sum_extrinsic::<i16>` (`alpha=0.75`) | 64 | 38.6 / 77.1 | 97.6 / 200 | 2.53x / 2.60x |
+| `min_sum_extrinsic::<i8>` (`alpha=0.75`) | 6 | 17.2 / 36.1 | 17.2 / 36.3 | 1.00x / 1.01x |
+| `min_sum_extrinsic::<i8>` (`alpha=0.75`) | 24 | 37.7 / 79.0 | 37.5 / 69.8 | 0.996x / 0.883x |
+| `min_sum_extrinsic::<i8>` (`alpha=0.75`) | 64 | 27.8 / 53.1 | 76.3 / 149 | 2.74x / 2.80x |
+| `min_sum_extrinsic::<i16>` (`alpha=0.75`) | 6 | 15.4 / 30.3 | 15.4 / 30.1 | 1.00x / 0.996x |
+| `min_sum_extrinsic::<i16>` (`alpha=0.75`) | 24 | 31.8 / 65.5 | 50.8 / 73.6 | 1.60x / 1.12x |
+| `min_sum_extrinsic::<i16>` (`alpha=0.75`) | 64 | 33.7 / 69.9 | 81.5 / 147 | 2.42x / 2.10x |
 
 ### Channel & Quasi-Uniform Quantization
 
 | Operation | Elements | Latency (`ns/op`) | Throughput (`Melem/s`) |
 | --- | ---: | ---: | ---: |
 | `awgn_llr_into` (`f32`) | 64 | 3.20 / 7.02 | 20000 / 9120 |
-| `awgn_llr_into` (`f32`) | 1024 | 55.4 / 107 | 18500 / 9530 |
-| `awgn_llr_into` (`f32`) | 4096 | 174 / 426 | 23600 / 9620 |
-| `QuasiUniformQuantizer::<i8>` | 64 | 260 / 469 | 246 / 136 |
-| `QuasiUniformQuantizer::<i8>` | 1024 | 4170 / 7520 | 246 / 136 |
-| `QuasiUniformQuantizer::<i8>` | 4096 | 16700 / 30100 | 246 / 136 |
+| `awgn_llr_into` (`f32`) | 1024 | 38.3 / 107 | 26700 / 9530 |
+| `awgn_llr_into` (`f32`) | 4096 | 158 / 423 | 25900 / 9690 |
+| `QuasiUniformQuantizer::<i8>` | 64 | 64.9 / 64.8 | 986 / 987 |
+| `QuasiUniformQuantizer::<i8>` | 1024 | 988 / 905 | 1040 / 1130 |
+| `QuasiUniformQuantizer::<i8>` | 4096 | 3950 / 3600 | 1040 / 1140 |
 
 ### Q-ary Log-Likelihood & Walsh–Hadamard Transforms
 
 | Operation | Order (`q`) | Native SIMD (`ns/op`) | `SIMD_BACKEND=scalar` (`ns/op`) | Speedup | Native Throughput (`Melem/s`) |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `hadamard_in_place` (`f32`) | 16 | 18.9 / 30.9 | 24.1 / 41.1 | 1.27x / 1.33x | 845 / 517 |
-| `hadamard_in_place` (`f32`) | 64 | 71.0 / 104 | 98.8 / 172 | 1.39x / 1.65x | 901 / 613 |
-| `hadamard_in_place` (`f32`) | 256 | 215 / 351 | 365 / 623 | 1.70x / 1.78x | 1190 / 729 |
-| `log_to_probabilities` (`f32`) | 16 | 190 / 386 | 190 / 386 | 1.00x / 1.00x | 84.1 / 41.4 |
-| `log_to_probabilities` (`f32`) | 64 | 770 / 1550 | 770 / 1550 | 1.00x / 1.00x | 83.1 / 41.2 |
-| `log_to_probabilities` (`f32`) | 256 | 3070 / 6230 | 3070 / 6230 | 1.00x / 1.00x | 83.3 / 41.1 |
-| `normalize_log` (`f32`) | 16 | 10.3 / 21.6 | 10.3 / 21.5 | 1.00x / 1.00x | 1550 / 742 |
-| `normalize_log` (`f32`) | 64 | 67.6 / 108 | 67.1 / 109 | 0.99x / 1.00x | 946 / 590 |
-| `normalize_log` (`f32`) | 256 | 283 / 449 | 283 / 448 | 1.00x / 1.00x | 905 / 570 |
+| `hadamard_in_place` (`f32`) | 16 | 4.05 / 22.1 | 21.7 / 36.5 | 5.37x / 1.66x | 3950 / 726 |
+| `hadamard_in_place` (`f32`) | 64 | 13.3 / 41.5 | 71.9 / 127 | 5.39x / 3.05x | 4800 / 1540 |
+| `hadamard_in_place` (`f32`) | 256 | 62.8 / 108 | 284 / 554 | 4.52x / 5.11x | 4070 / 2360 |
+| `log_to_probabilities` (`f32`) | 16 | 38.8 / 85.3 | 105 / 228 | 2.70x / 2.67x | 412 / 187 |
+| `log_to_probabilities` (`f32`) | 64 | 131 / 210 | 419 / 846 | 3.20x / 4.03x | 489 / 305 |
+| `log_to_probabilities` (`f32`) | 256 | 483 / 682 | 1650 / 3280 | 3.41x / 4.81x | 530 / 375 |
+| `normalize_log` (`f32`) | 16 | 8.62 / 16.9 | 11.8 / 23.2 | 1.36x / 1.38x | 1860 / 947 |
+| `normalize_log` (`f32`) | 64 | 28.4 / 43.4 | 67.8 / 110 | 2.39x / 2.54x | 2250 / 1480 |
+| `normalize_log` (`f32`) | 256 | 112 / 125 | 278 / 451 | 2.49x / 3.61x | 2290 / 2050 |
