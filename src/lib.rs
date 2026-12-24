@@ -8,7 +8,8 @@
 //!   widened [`llr::Evidence`] accumulators.
 //! - [`quantize`]: linear ([`quantize::UniformQuantizer`]) and two-range
 //!   ([`quantize::QuasiUniformQuantizer`]) quantizers with frozen decoder scales.
-//! - [`channel`]: deterministic `no_std` BI-AWGN, BSC, and BEC channel models.
+//! - [`channel`]: deterministic `no_std` BI-AWGN, faded AWGN, BSC, BEC,
+//!   coherent table-driven soft demapping, and direct q-ary channel converters.
 //! - [`qary`]: field-indexed coordinate-major normalized log-likelihood
 //!   containers ([`qary::QarySlab`], [`qary::QaryView`], [`qary::QaryViewMut`],
 //!   [`qary::QaryMessage`]).

@@ -238,6 +238,11 @@ impl<'a, F: Field> QaryViewMut<'a, F> {
         }
     }
 
+    #[inline]
+    pub(crate) fn values_mut(&mut self) -> &mut [f32] {
+        self.values
+    }
+
     /// Number of coordinates (rows) in the view.
     #[inline]
     #[must_use]

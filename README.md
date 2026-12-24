@@ -42,7 +42,7 @@ fgf = "4.5.0"
 | `softmetric` | `MetricError` |
 | `softmetric::llr` | Sealed `Llr` (`i8`, `i16`, `f32`), `Evidence<L>` widened accumulator |
 | `softmetric::quantize` | `I8_SCALE`, `I16_SCALE`, `QUASI_THRESHOLD`, `QUASI_GROWTH`, `UniformQuantizer`, `QuasiUniformQuantizer` |
-| `softmetric::channel` | `awgn_llr[_into]`, `bsc_llr[_into]`, `bec_llr[_into]` |
+| `softmetric::channel` | `awgn_llr[_into]`, `faded_awgn_llr[_into]`, `bsc_llr[_into]`, `bec_llr[_into]`, `DemapRule`, `demap_llr_into`, `demap_qary_into`, `orthogonal_awgn_qary_into`, `binary_llrs_to_qary_into`, `qec_qary_into`, `qsc_qary_into` |
 | `softmetric::qary` | `QarySlab<F>`, `QaryView<'a, F>`, `QaryViewMut<'a, F>`, `QaryMessage<'a, F>` (`F: fgf::Field`) |
 | `softmetric::ops` | Bulk binary LLR ops (`add_assign`, `sub_assign`, `min_sum_extrinsic`, `sum_product_extrinsic[_scaled]`, `boxplus_exact`, `boxplus_min_sum`, `combine`, `variable_extrinsic_into`, `hard_into`, `magnitudes_into`, `all_finite`) and q-ary ops (`normalize_log`, `log_to_probabilities`, `probabilities_to_log`, `hadamard_in_place`, `inverse_hadamard_in_place`, `select_top_indices`) |
 

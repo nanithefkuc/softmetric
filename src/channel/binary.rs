@@ -46,6 +46,56 @@ pub fn awgn_llr_into(received: &[f32], noise_variance: f32, out: &mut [f32]) {
     }
 }
 
+/// Coherent real-amplitude faded BI-AWGN channel LLR (`y = gain * s + n`, `0 → +1`, `1 → -1`).
+///
+/// Computes `2 * gain * received / noise_variance` in `f64`. At `gain == 1.0`,
+/// output is bit-identical to [`awgn_llr`].
+///
+/// # Panics
+///
+/// Panics unless `noise_variance` is finite and strictly positive.
+#[inline]
+#[must_use]
+#[track_caller]
+#[allow(clippy::cast_possible_truncation)]
+pub fn faded_awgn_llr(received: f32, gain: f32, noise_variance: f32) -> f32 {
+    assert!(
+        noise_variance.is_finite() && noise_variance > 0.0,
+        "noise variance must be finite and positive"
+    );
+    (2.0 * (f64::from(received) * f64::from(gain)) / f64::from(noise_variance)) as f32
+}
+
+/// Bulk coherent real-amplitude faded BI-AWGN LLR conversion into caller-owned `out`.
+///
+/// At `gains` all `1.0`, output is bit-identical to [`awgn_llr_into`].
+///
+/// # Panics
+///
+/// Panics when slice lengths differ or `noise_variance` is invalid.
+#[track_caller]
+#[allow(clippy::cast_possible_truncation)]
+pub fn faded_awgn_llr_into(received: &[f32], gains: &[f32], noise_variance: f32, out: &mut [f32]) {
+    assert_eq!(
+        received.len(),
+        gains.len(),
+        "faded_awgn_llr_into: received and gains lengths differ"
+    );
+    assert_eq!(
+        received.len(),
+        out.len(),
+        "faded_awgn_llr_into: input and output lengths differ"
+    );
+    assert!(
+        noise_variance.is_finite() && noise_variance > 0.0,
+        "noise variance must be finite and positive"
+    );
+    let factor = 2.0 / f64::from(noise_variance);
+    for ((&y, &g), dst) in received.iter().zip(gains).zip(out) {
+        *dst = ((f64::from(y) * f64::from(g)) * factor) as f32;
+    }
+}
+
 /// Binary symmetric channel (BSC) LLR for one received hard bit.
 ///
 /// Computes `ln(1 - crossover) - ln(crossover)` via difference of logarithms so

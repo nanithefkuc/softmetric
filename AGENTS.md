@@ -24,7 +24,7 @@ Every stable item has one canonical path; do not add duplicate root re-exports.
 | `softmetric` (root) | `MetricError` |
 | `softmetric::llr` | Sealed `Llr` (`i8`, `i16`, `f32`), widened `Evidence<L>` |
 | `softmetric::quantize` | `I8_SCALE`, `I16_SCALE`, `QUASI_THRESHOLD`, `QUASI_GROWTH`, `UniformQuantizer<L>`, `QuasiUniformQuantizer<L>` |
-| `softmetric::channel` | `awgn_llr`, `awgn_llr_into`, `bsc_llr`, `bsc_llr_into`, `bec_llr`, `bec_llr_into` |
+| `softmetric::channel` | `awgn_llr`, `awgn_llr_into`, `faded_awgn_llr`, `faded_awgn_llr_into`, `bsc_llr`, `bsc_llr_into`, `bec_llr`, `bec_llr_into`, `DemapRule`, `demap_llr_into`, `demap_qary_into`, `orthogonal_awgn_qary_into`, `binary_llrs_to_qary_into`, `qec_qary_into`, `qsc_qary_into` |
 | `softmetric::qary` | `QarySlab<F>`, `QaryView<'a, F>`, `QaryViewMut<'a, F>`, `QaryMessage<'a, F>` (`F: fgf::Field`) |
 | `softmetric::ops` | Binary bulk LLR & polar/variable ops; q-ary normalization, log/prob conversion, WHT butterflies, top-k selection |
 | `softmetric::internals` | *(feature `internals`)* Active tier inspection & direct per-tier kernel entry points |
@@ -33,8 +33,8 @@ Every stable item has one canonical path; do not add duplicate root re-exports.
 
 | Category | Mechanism | Operations |
 | --- | --- | --- |
-| Type-constant invariants (`E1`) | Sealed trait | `Llr` limited to `i8`, `i16`, `f32`; `F: fgf::Field` on q-ary containers |
-| Caller contract violations (`E3`) | Panic (`#[track_caller]`) | Mismatched slice lengths in `_into`/`_assign`/ops; invalid `scale <= 0`, `noise_variance <= 0`, `crossover` outside `(0, 1)`, `normalization` outside `(0, 1]`, `offset < 0`; non-power-of-two/zero WHT length; out-of-range indexed setters on `QaryViewMut`; invalid `select_top_indices` scratch/k bounds |
+| Type-constant invariants (`E1`) | Sealed trait | `Llr` limited to `i8`, `i16`, `f32`; `F: fgf::Field` on q-ary containers and `F: fgf::binary::BinaryField` on `binary_llrs_to_qary_into` |
+| Caller contract violations (`E3`) | Panic (`#[track_caller]`) | Mismatched slice lengths in `_into`/`_assign`/ops; invalid `scale <= 0`, `noise_variance <= 0`, `bsc_llr` `crossover` outside `(0, 1)`, `qsc_qary_into` `crossover` outside `[0, 1]`, `demap_*` constellation table length/finiteness violations (`2..=65_536` power-of-two or `== out.order()`), `normalization` outside `(0, 1]`, `offset < 0`; non-power-of-two/zero WHT length; out-of-range indexed setters on `QaryViewMut`; invalid `select_top_indices` scratch/k bounds |
 | Ingestion & geometry outcomes (`E4`) | `Result<_, MetricError>` / `Option<_>` | `OrderTooLarge`, `GeometryOverflow`, `LengthMismatch`, `InvalidReliability`, `ImpossibleRow`, `UnnormalizedRow`, `ReserveFailed`; `QaryView::row` returns `Option` |
 
 ## Crate-Local Invariants

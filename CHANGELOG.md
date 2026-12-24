@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and releases follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Coherent fading and table-driven soft-demapping mappings in `softmetric::channel`:
+  `faded_awgn_llr`, `faded_awgn_llr_into`, `DemapRule::{Exact, MaxLog}`,
+  `demap_llr_into`, and `demap_qary_into` over caller-supplied `[f32; 2]` IQ tables.
+- Direct zero-allocation `q`-ary channel converters into `QaryViewMut` in
+  `softmetric::channel`: `orthogonal_awgn_qary_into`, `binary_llrs_to_qary_into`
+  (physical `f32` natural-log LLRs over `fgf::binary::BinaryField`), `qec_qary_into`,
+  and `qsc_qary_into`.
+
 ## [0.1.1] - 2026-12-20
 
 ### Added

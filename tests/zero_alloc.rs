@@ -3,7 +3,10 @@ use std::cell::Cell;
 
 use fgf::binary::Polynomial;
 use fgf::{Elem, FiniteField};
-use softmetric::channel::{awgn_llr_into, bec_llr_into, bsc_llr_into};
+use softmetric::channel::{
+    DemapRule, awgn_llr_into, bec_llr_into, binary_llrs_to_qary_into, bsc_llr_into, demap_llr_into,
+    demap_qary_into, faded_awgn_llr_into, orthogonal_awgn_qary_into, qec_qary_into, qsc_qary_into,
+};
 use softmetric::llr::{Evidence, Llr};
 use softmetric::ops;
 use softmetric::qary::{QarySlab, QaryViewMut};
@@ -87,6 +90,25 @@ fn hot_paths_perform_zero_heap_allocations() {
     let mut q_hard = [Elem::<Gf8>::ZERO; 2];
     let mut q_backing = [0.0f32; 16];
     let mut q_view_mut = QaryViewMut::<Gf8>::init_uniform(&mut q_backing).unwrap();
+    let gains_1d = [0.8f32, 1.2, 0.5, 1.1, 0.9, 1.4, 0.0, 1.0];
+    let rx_iq = [[0.7f32, -0.3], [-0.4, 0.9]];
+    let gains_iq = [[0.9f32, 0.2], [0.0, 0.0]];
+    const S: f32 = core::f32::consts::FRAC_1_SQRT_2;
+    let psk8_pts: [[f32; 2]; 8] = [
+        [1.0, 0.0],
+        [S, S],
+        [0.0, 1.0],
+        [-S, S],
+        [-1.0, 0.0],
+        [-S, -S],
+        [0.0, -1.0],
+        [S, -S],
+    ];
+    let mut demap_bits_out = [0.0f32; 6];
+    let ortho_in = [0.1f32; 16];
+    let bit_llrs_gf8 = [1.5f32, -2.0, 0.5, -0.25, 3.0, -1.0];
+    let q_syms = [Elem::<Gf8>::ZERO, Elem::<Gf8>::ONE];
+    let q_erased = [false, true];
 
     let raw_row = [0.0f32, -1.0, -2.0, -3.0, -4.0, -5.0, -6.0, -7.0];
     let prob_row = [0.5f32, 0.25, 0.125, 0.125, 0.0, 0.0, 0.0, 0.0];
@@ -122,8 +144,39 @@ fn hot_paths_perform_zero_heap_allocations() {
         UniformQuantizer::<i16>::default().quantize_into(&rx, &mut llr_i16[..8]);
         QuasiUniformQuantizer::<i16>::default().quantize_into(&rx, &mut llr_i16[8..16]);
         awgn_llr_into(&rx, 0.5, &mut llr_f32);
+        faded_awgn_llr_into(&rx, &gains_1d, 0.5, &mut llr_f32);
         bsc_llr_into(&bits_in, 0.1, &mut llr_f32);
         bec_llr_into(&erasures, &mut llr_i8[..8]);
+        demap_llr_into(
+            &rx_iq,
+            Some(&gains_iq),
+            &psk8_pts,
+            0.25,
+            DemapRule::Exact,
+            &mut demap_bits_out,
+        )
+        .unwrap();
+        demap_llr_into(
+            &rx_iq,
+            None,
+            &psk8_pts,
+            0.25,
+            DemapRule::MaxLog,
+            &mut demap_bits_out,
+        )
+        .unwrap();
+        demap_qary_into(
+            &rx_iq,
+            Some(&gains_iq),
+            &psk8_pts,
+            0.25,
+            q_view_mut.reborrow(),
+        )
+        .unwrap();
+        orthogonal_awgn_qary_into(&ortho_in, 0.25, q_view_mut.reborrow()).unwrap();
+        binary_llrs_to_qary_into(&bit_llrs_gf8, q_view_mut.reborrow()).unwrap();
+        qec_qary_into(&q_syms, &q_erased, q_view_mut.reborrow());
+        qsc_qary_into(&q_syms, Some(&q_erased), 0.1, q_view_mut.reborrow());
     });
 
     assert_zero_allocs("binary SIMD & SPA/variable ops", || {
