@@ -270,3 +270,92 @@ fn geometry_overflow_order_too_large_and_reserve_failed_errors() {
         assert!(!text.is_empty());
     }
 }
+
+#[test]
+fn hard_decision_and_hard_into_handle_signed_zero_ties_and_boundaries() {
+    // Signed-zero and tie-breaking cases (lowest index must win for both +0.0 and -0.0).
+    let tie_cases: [([f32; 3], usize); 4] = [
+        ([-0.0, 0.0, -1.0], 0),
+        ([-1.0, -0.0, 0.0], 1),
+        ([0.0, 0.0, -1.0], 0),
+        ([-2.0, -0.0, -0.0], 1),
+    ];
+    for (row, expected) in tie_cases {
+        let view = QaryView::<F3>::from_normalized(&row).unwrap();
+        assert_eq!(
+            view.row(0).unwrap().hard_decision().to_index(),
+            expected as u128
+        );
+        let mut out = [Elem::<F3>::ZERO; 1];
+        view.hard_into(&mut out);
+        assert_eq!(out[0].to_index(), expected as u128);
+    }
+
+    // Prime fields F3, F5, F7: verify every winner position with both +0.0 and -0.0.
+    fn check_all_positions<F: Field>() {
+        let q = usize::try_from(F::ORDER).unwrap();
+        let mut backing = vec![-2.0f32; q * q * 2];
+        let mut expected = Vec::with_capacity(q * 2);
+        for pos in 0..q {
+            backing[pos * q + pos] = 0.0;
+            expected.push(pos as u128);
+        }
+        for pos in 0..q {
+            backing[(q + pos) * q + pos] = -0.0;
+            expected.push(pos as u128);
+        }
+        let view = QaryView::<F>::from_normalized(&backing).unwrap();
+        let mut out = vec![Elem::<F>::ZERO; q * 2];
+        view.hard_into(&mut out);
+        for (row_idx, &exp) in expected.iter().enumerate() {
+            assert_eq!(out[row_idx].to_index(), exp);
+            assert_eq!(view.row(row_idx).unwrap().hard_decision().to_index(), exp);
+        }
+    }
+    check_all_positions::<F3>();
+    check_all_positions::<F5>();
+    check_all_positions::<F7>();
+
+    // GF(256): winners at all lane/tail boundaries, ties across boundaries, and empty view.
+    let q = 256usize;
+    let empty_view = QaryView::<Gf256Aes>::from_normalized(&[]).unwrap();
+    let mut empty_out: [Elem<Gf256Aes>; 0] = [];
+    empty_view.hard_into(&mut empty_out);
+
+    let positions = [0usize, 1, 3, 4, 7, 8, 15, 16, q / 2, q - 1];
+    let mut rows_data = Vec::with_capacity((positions.len() * 2 + 4) * q);
+    let mut expected = Vec::with_capacity(positions.len() * 2 + 4);
+    for &sign_zero in &[0.0f32, -0.0f32] {
+        for &pos in &positions {
+            let mut row = vec![-1.5f32; q];
+            row[0] = f32::NEG_INFINITY;
+            row[pos] = sign_zero;
+            rows_data.extend_from_slice(&row);
+            expected.push(pos as u128);
+        }
+    }
+    // Cross-lane ties: lowest index must win.
+    for &(first, second) in &[(3usize, 4usize), (7, 8), (15, 16), (0, q - 1)] {
+        let mut row = vec![-1.0f32; q];
+        row[first] = -0.0;
+        row[second] = 0.0;
+        rows_data.extend_from_slice(&row);
+        expected.push(first as u128);
+    }
+
+    let view = QaryView::<Gf256Aes>::from_normalized(&rows_data).unwrap();
+    let mut out = vec![Elem::<Gf256Aes>::ZERO; expected.len()];
+    view.hard_into(&mut out);
+    for (row_idx, &exp) in expected.iter().enumerate() {
+        assert_eq!(out[row_idx].to_index(), exp, "hard_into row {row_idx}");
+        assert_eq!(
+            view.row(row_idx).unwrap().hard_decision().to_index(),
+            exp,
+            "hard_decision row {row_idx}"
+        );
+    }
+    let slab = QarySlab::<Gf256Aes>::from_log_likelihoods(&rows_data).unwrap();
+    let mut slab_out = vec![Elem::<Gf256Aes>::ZERO; expected.len()];
+    slab.hard_into(&mut slab_out);
+    assert_eq!(slab_out, out);
+}

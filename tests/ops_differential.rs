@@ -1128,6 +1128,76 @@ mod tier_diff {
             }
         }
     }
+
+    #[test]
+    fn find_first_zero_f32_tiers_match_scalar() {
+        fn check_all_tiers(slice: &[f32], expected: Option<usize>) {
+            assert_eq!(internals::scalar::find_first_zero_f32(slice), expected);
+            #[cfg(all(feature = "simd", target_arch = "x86_64"))]
+            {
+                assert_eq!(
+                    internals::x86_v1::find_first_zero_f32(slice),
+                    Some(expected)
+                );
+                assert_eq!(
+                    internals::x86_v3::find_first_zero_f32(slice),
+                    Some(expected)
+                );
+                #[cfg(feature = "simd512")]
+                if let Some(res) = internals::x86_v4::find_first_zero_f32(slice) {
+                    assert_eq!(res, expected);
+                }
+            }
+        }
+
+        // Explicit signed-zero tie-breaking cases.
+        check_all_tiers(&[-0.0, 0.0, -1.0], Some(0));
+        check_all_tiers(&[-1.0, -0.0, 0.0], Some(1));
+        check_all_tiers(&[-1.0, f32::NAN, -0.0, 0.0], Some(2));
+
+        let non_zeros = [
+            f32::NEG_INFINITY,
+            -f32::MAX,
+            -1.0,
+            -f32::MIN_POSITIVE,
+            -f32::from_bits(1),
+            f32::NAN,
+            f32::from_bits(1),
+            f32::MIN_POSITIVE,
+            1.0,
+            f32::INFINITY,
+        ];
+        for &len in LENGTHS {
+            let mut base: Vec<f32> = (0..len)
+                .map(|i| non_zeros[(i * 3 + len) % non_zeros.len()])
+                .collect();
+            // No mathematical zero anywhere -> must return None on all tiers.
+            check_all_tiers(&base, None);
+
+            if len == 0 {
+                continue;
+            }
+            let positions: Vec<usize> = if len <= 35 {
+                (0..len).collect()
+            } else {
+                vec![0, 1, 3, 4, 7, 8, 15, 16, len / 2, len - 1]
+            };
+            for &pos in &positions {
+                for &z in &[0.0f32, -0.0f32] {
+                    let saved = base[pos];
+                    base[pos] = z;
+                    check_all_tiers(&base, Some(pos));
+                    if pos + 1 < len {
+                        let saved_next = base[pos + 1];
+                        base[pos + 1] = 0.0;
+                        check_all_tiers(&base, Some(pos));
+                        base[pos + 1] = saved_next;
+                    }
+                    base[pos] = saved;
+                }
+            }
+        }
+    }
 }
 
 #[test]

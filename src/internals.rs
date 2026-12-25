@@ -57,6 +57,13 @@ pub mod scalar {
         scalar::all_finite_f32(values)
     }
 
+    /// Scalar search for the lowest index equal to mathematical zero (`+0.0` or `-0.0`).
+    #[inline]
+    #[must_use]
+    pub fn find_first_zero_f32(values: &[f32]) -> Option<usize> {
+        scalar::find_first_zero_f32(values)
+    }
+
     /// Scalar hard-decision projection.
     #[inline]
     pub fn hard_into<L: Llr>(values: &[L], bits: &mut [u8]) {
@@ -356,6 +363,13 @@ pub mod x86_v1 {
     pub fn all_finite_f32(values: &[f32]) -> Option<bool> {
         let token = X64V1Token::summon()?;
         Some(x86::all_finite_f32_v1(token, values))
+    }
+
+    /// Run `find_first_zero_f32` under `X64V1Token`.
+    #[must_use]
+    pub fn find_first_zero_f32(values: &[f32]) -> Option<Option<usize>> {
+        let token = X64V1Token::summon()?;
+        Some(x86::find_first_zero_f32_v1(token, values))
     }
 
     /// Run `magnitudes_into_f32` under `X64V1Token`.
@@ -750,6 +764,13 @@ pub mod x86_v3 {
         Some(x86::all_finite_f32_v3(token, values))
     }
 
+    /// Run `find_first_zero_f32` under `X64V3Token`.
+    #[must_use]
+    pub fn find_first_zero_f32(values: &[f32]) -> Option<Option<usize>> {
+        let token = X64V3Token::summon()?;
+        Some(x86::find_first_zero_f32_v3(token, values))
+    }
+
     /// Run `magnitudes_into_f32` under `X64V3Token`.
     pub fn magnitudes_into_f32(values: &[f32], out: &mut [f32]) -> Option<()> {
         assert_eq!(values.len(), out.len());
@@ -1046,6 +1067,13 @@ pub mod x86_v4 {
     pub fn all_finite_f32(values: &[f32]) -> Option<bool> {
         let token = X64V4Token::summon()?;
         Some(x86::all_finite_f32_v4(token, values))
+    }
+
+    /// Run `find_first_zero_f32` under `X64V4Token`.
+    #[must_use]
+    pub fn find_first_zero_f32(values: &[f32]) -> Option<Option<usize>> {
+        let token = X64V4Token::summon()?;
+        Some(x86::find_first_zero_f32_v4(token, values))
     }
 
     /// Run `magnitudes_into_f32` under `X64V4Token`.

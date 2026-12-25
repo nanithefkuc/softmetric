@@ -16,6 +16,13 @@ All notable changes to this project are documented here. The format follows
   (physical `f32` natural-log LLRs over `fgf::binary::BinaryField`), `qec_qary_into`,
   and `qsc_qary_into`.
 
+### Changed
+
+- Added early-exit exact-zero search kernels (`find_first_zero_f32` across
+  scalar, SSE, AVX2, and AVX-512 tiers) and short-circuited normalized q-ary
+  hard-decision extraction on the first exact zero entry.
+  [#12](https://github.com/nanithefkuc/softmetric/issues/12).
+
 ## [0.1.1] - 2026-12-20
 
 ### Added
