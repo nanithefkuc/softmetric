@@ -337,6 +337,40 @@ pub(crate) fn all_finite_f32(values: &[f32]) -> bool {
     scalar::all_finite_f32(values)
 }
 
+#[must_use]
+pub(crate) fn find_first_zero_f32(values: &[f32]) -> Option<usize> {
+    #[cfg(all(feature = "simd", target_arch = "x86_64"))]
+    match DISPATCH.x86 {
+        #[cfg(feature = "simd512")]
+        X86Token::V4(t) => return x86::find_first_zero_f32_v4(t, values),
+        X86Token::V3(t) => return x86::find_first_zero_f32_v3(t, values),
+        X86Token::V2(t) => return x86::find_first_zero_f32_v1(t.v1(), values),
+        X86Token::V1(t) => return x86::find_first_zero_f32_v1(t, values),
+        X86Token::Scalar => {}
+    }
+    scalar::find_first_zero_f32(values)
+}
+
+pub(crate) fn argmax_zero_rows_f32<T, F: Fn(usize) -> T>(
+    values: &[f32],
+    order: usize,
+    out: &mut [T],
+    convert: F,
+) {
+    #[cfg(all(feature = "simd", target_arch = "x86_64"))]
+    match DISPATCH.x86 {
+        #[cfg(feature = "simd512")]
+        X86Token::V4(t) => return x86::argmax_zero_rows_f32_v4(t, values, order, out, convert),
+        X86Token::V3(t) => return x86::argmax_zero_rows_f32_v3(t, values, order, out, convert),
+        X86Token::V2(t) => {
+            return x86::argmax_zero_rows_f32_v1(t.v1(), values, order, out, convert);
+        }
+        X86Token::V1(t) => return x86::argmax_zero_rows_f32_v1(t, values, order, out, convert),
+        X86Token::Scalar => {}
+    }
+    scalar::argmax_zero_rows_f32(values, order, out, convert);
+}
+
 pub(crate) fn hard_into_i8(values: &[i8], bits: &mut [u8]) {
     #[cfg(all(feature = "simd", target_arch = "x86_64"))]
     match DISPATCH.x86 {

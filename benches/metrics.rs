@@ -2,11 +2,19 @@
 //! sizes. Compare native dispatch against downgraded tiers with
 //! `SIMD_BACKEND=scalar` or `SIMD_BACKEND=v3`.
 
-use criterion::{Criterion, Throughput, criterion_group, criterion_main};
+use criterion::measurement::WallTime;
+use criterion::{BenchmarkGroup, Criterion, Throughput, criterion_group, criterion_main};
+use fgf::binary::{AES, Polynomial};
+use fgf::{Elem, Field, FiniteField};
 use softmetric::channel;
 use softmetric::ops;
+use softmetric::qary::QaryView;
 use softmetric::quantize::{QuasiUniformQuantizer, UniformQuantizer};
 use std::hint::black_box;
+
+type Gf16 = FiniteField<2, 4, Polynomial<0x13>>;
+type Gf64 = FiniteField<2, 6, Polynomial<0x43>>;
+type Gf256 = FiniteField<2, 8, Polynomial<AES>>;
 
 fn make_i8(len: usize, seed: u64) -> Vec<i8> {
     (0..len)
@@ -165,6 +173,52 @@ fn bench_quantize_channel(c: &mut Criterion) {
     group.finish();
 }
 
+fn make_normalized_qary_rows(rows: usize, q: usize, winner_kind: &str) -> Vec<f32> {
+    let mut data = vec![0.0f32; rows * q];
+    for r in 0..rows {
+        let winner = match winner_kind {
+            "first" => 0,
+            "mid" => q / 2,
+            "last" => q - 1,
+            "random" => (r.wrapping_mul(73).wrapping_add(19).wrapping_mul(31)) % q,
+            _ => unreachable!("unknown winner position"),
+        };
+        let row = &mut data[r * q..(r + 1) * q];
+        for (j, slot) in row.iter_mut().enumerate() {
+            *slot = if j == winner {
+                0.0
+            } else {
+                -0.5 - (((r * 17 + j * 13) % 97) as f32) * 0.1
+            };
+        }
+    }
+    data
+}
+
+fn bench_qary_hard<F: Field>(group: &mut BenchmarkGroup<'_, WallTime>, rows: usize) {
+    let q = usize::try_from(F::ORDER).expect("benchmark field order fits usize");
+    group.throughput(Throughput::Elements((rows * q) as u64));
+    for &pos in &["first", "mid", "last", "random"] {
+        let data = make_normalized_qary_rows(rows, q, pos);
+        let view = QaryView::<F>::from_normalized(&data).expect("valid normalized q-ary rows");
+        let mut out = vec![Elem::<F>::ZERO; rows];
+        group.bench_function(format!("hard_into/{q}/{pos}"), |b| {
+            b.iter(|| view.hard_into(black_box(&mut out)));
+        });
+
+        let msgs: Vec<_> = (0..rows)
+            .map(|r| view.row(r).expect("row in bounds"))
+            .collect();
+        group.bench_function(format!("hard_decision/{q}/{pos}"), |b| {
+            b.iter(|| {
+                for &msg in &msgs {
+                    black_box(msg.hard_decision());
+                }
+            });
+        });
+    }
+}
+
 fn bench_qary(c: &mut Criterion) {
     let mut group = c.benchmark_group("qary");
     for &q in &[16usize, 64, 256] {
@@ -195,6 +249,12 @@ fn bench_qary(c: &mut Criterion) {
             });
         });
     }
+
+    const HARD_ROWS: usize = 128;
+    bench_qary_hard::<Gf16>(&mut group, HARD_ROWS);
+    bench_qary_hard::<Gf64>(&mut group, HARD_ROWS);
+    bench_qary_hard::<Gf256>(&mut group, HARD_ROWS);
+
     group.finish();
 }
 

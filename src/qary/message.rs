@@ -1,6 +1,7 @@
 //! Single-coordinate borrowed q-ary normalized log-likelihood row.
 
 use crate::MetricError;
+use crate::kernel;
 use crate::ops;
 use core::fmt;
 use core::marker::PhantomData;
@@ -17,15 +18,8 @@ pub(crate) fn element_index<F: Field>(elem: Elem<F>, order: usize) -> usize {
 }
 
 pub(crate) fn argmax_lowest_index(values: &[f32]) -> usize {
-    let mut best_idx = 0usize;
-    let mut best_val = values[0];
-    for (idx, &val) in values.iter().enumerate().skip(1) {
-        if val > best_val {
-            best_val = val;
-            best_idx = idx;
-        }
-    }
-    best_idx
+    kernel::find_first_zero_f32(values)
+        .expect("validated normalized q-ary row contains exact 0.0 maximum")
 }
 
 /// Borrowed view of one normalized q-ary coordinate row (`len == q`).

@@ -208,6 +208,29 @@ pub(crate) fn all_finite_f32(values: &[f32]) -> bool {
     values.iter().all(|v| v.is_finite())
 }
 
+/// Returns the lowest index whose value equals mathematical zero (`+0.0` or `-0.0`).
+#[inline]
+#[must_use]
+pub(crate) fn find_first_zero_f32(values: &[f32]) -> Option<usize> {
+    values.iter().position(|&v| v == 0.0)
+}
+
+/// Find the lowest-index mathematical zero (`+0.0` or `-0.0`) in each row of
+/// length `order` and write `convert(index)` into the corresponding element of `out`.
+#[inline]
+pub(crate) fn argmax_zero_rows_f32<T, F: Fn(usize) -> T>(
+    values: &[f32],
+    order: usize,
+    out: &mut [T],
+    convert: F,
+) {
+    for (row, dst) in values.chunks_exact(order).zip(out.iter_mut()) {
+        let best = find_first_zero_f32(row)
+            .expect("validated normalized q-ary row contains exact 0.0 maximum");
+        *dst = convert(best);
+    }
+}
+
 #[inline]
 pub(crate) fn hard_into<L: Llr>(values: &[L], bits: &mut [u8]) {
     debug_assert_eq!(values.len(), bits.len());

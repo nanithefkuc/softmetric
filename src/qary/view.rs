@@ -1,7 +1,8 @@
 //! Immutable and invariant-preserving mutable borrowed q-ary coordinate views.
 
-use super::message::{QaryMessage, argmax_lowest_index, element_index, field_order};
+use super::message::{QaryMessage, element_index, field_order};
 use crate::MetricError;
+use crate::kernel;
 use crate::ops::qary as qary_ops;
 use core::fmt;
 use core::marker::PhantomData;
@@ -141,11 +142,10 @@ impl<'a, F: Field> QaryView<'a, F> {
             self.rows(),
             out.len()
         );
-        for (row, dst) in self.values.chunks_exact(self.order).zip(out) {
-            let best = argmax_lowest_index(row);
+        kernel::argmax_zero_rows_f32(self.values, self.order, out, |best| {
             let idx = u128::try_from(best).expect("usize fits u128");
-            *dst = Elem::<F>::from_index(idx).expect("validated index fits field order");
-        }
+            Elem::<F>::from_index(idx).expect("validated index fits field order")
+        });
     }
 
     /// Convert every coordinate row into normalized unit-mass probabilities in `out`.

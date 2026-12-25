@@ -511,6 +511,42 @@ pub(crate) fn all_finite_f32_v1(_token: X64V1Token, values: &[f32]) -> bool {
     scalar::all_finite_f32(rest)
 }
 
+#[inline]
+#[archmage::attune(v1, import_intrinsics)]
+fn find_first_zero_f32_v1_inner(values: &[f32]) -> Option<usize> {
+    let zero = _mm_setzero_ps();
+    let (chunks, rest) = values.as_chunks::<4>();
+    for (idx, chunk) in chunks.iter().enumerate() {
+        let mask = _mm_movemask_ps(_mm_cmpeq_ps(_mm_loadu_ps(chunk), zero));
+        if mask != 0 {
+            return Some(idx * 4 + mask.trailing_zeros() as usize);
+        }
+    }
+    scalar::find_first_zero_f32(rest).map(|rel| chunks.len() * 4 + rel)
+}
+
+#[allow(clippy::used_underscore_binding)]
+#[archmage::attune(wrap, import_intrinsics)]
+pub(crate) fn find_first_zero_f32_v1(_token: X64V1Token, values: &[f32]) -> Option<usize> {
+    find_first_zero_f32_v1_inner(values)
+}
+
+#[allow(clippy::used_underscore_binding)]
+#[archmage::attune(wrap, import_intrinsics)]
+pub(crate) fn argmax_zero_rows_f32_v1<T, F: Fn(usize) -> T>(
+    _token: X64V1Token,
+    values: &[f32],
+    order: usize,
+    out: &mut [T],
+    convert: F,
+) {
+    for (row, dst) in values.chunks_exact(order).zip(out.iter_mut()) {
+        let best = find_first_zero_f32_v1_inner(row)
+            .expect("validated normalized q-ary row contains exact 0.0 maximum");
+        *dst = convert(best);
+    }
+}
+
 #[allow(clippy::used_underscore_binding)]
 #[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn magnitudes_into_f32_v1(_token: X64V1Token, values: &[f32], out: &mut [f32]) {
@@ -2609,6 +2645,42 @@ pub(crate) fn all_finite_f32_v3(token: X64V3Token, values: &[f32]) -> bool {
     all_finite_f32_v1(token.v1(), rest)
 }
 
+#[inline]
+#[archmage::attune(v3, import_intrinsics)]
+fn find_first_zero_f32_v3_inner(values: &[f32]) -> Option<usize> {
+    let zero = _mm256_setzero_ps();
+    let (chunks, rest) = values.as_chunks::<8>();
+    for (idx, chunk) in chunks.iter().enumerate() {
+        let mask = _mm256_movemask_ps(_mm256_cmp_ps::<_CMP_EQ_OQ>(_mm256_loadu_ps(chunk), zero));
+        if mask != 0 {
+            return Some(idx * 8 + mask.trailing_zeros() as usize);
+        }
+    }
+    scalar::find_first_zero_f32(rest).map(|rel| chunks.len() * 8 + rel)
+}
+
+#[allow(clippy::used_underscore_binding)]
+#[archmage::attune(wrap, import_intrinsics)]
+pub(crate) fn find_first_zero_f32_v3(_token: X64V3Token, values: &[f32]) -> Option<usize> {
+    find_first_zero_f32_v3_inner(values)
+}
+
+#[allow(clippy::used_underscore_binding)]
+#[archmage::attune(wrap, import_intrinsics)]
+pub(crate) fn argmax_zero_rows_f32_v3<T, F: Fn(usize) -> T>(
+    _token: X64V3Token,
+    values: &[f32],
+    order: usize,
+    out: &mut [T],
+    convert: F,
+) {
+    for (row, dst) in values.chunks_exact(order).zip(out.iter_mut()) {
+        let best = find_first_zero_f32_v3_inner(row)
+            .expect("validated normalized q-ary row contains exact 0.0 maximum");
+        *dst = convert(best);
+    }
+}
+
 #[allow(clippy::used_underscore_binding)]
 #[archmage::attune(wrap, import_intrinsics)]
 pub(crate) fn magnitudes_into_f32_v3(token: X64V3Token, values: &[f32], out: &mut [f32]) {
@@ -4305,6 +4377,45 @@ pub(crate) fn all_finite_f32_v4(token: X64V4Token, values: &[f32]) -> bool {
         }
     }
     all_finite_f32_v3(token.v3(), rest)
+}
+
+#[cfg(feature = "simd512")]
+#[inline]
+#[archmage::attune(v4, import_intrinsics)]
+fn find_first_zero_f32_v4_inner(values: &[f32]) -> Option<usize> {
+    let zero = _mm512_setzero_ps();
+    let (chunks, rest) = values.as_chunks::<16>();
+    for (idx, chunk) in chunks.iter().enumerate() {
+        let mask = _mm512_cmp_ps_mask::<_CMP_EQ_OQ>(_mm512_loadu_ps(chunk), zero);
+        if mask != 0 {
+            return Some(idx * 16 + mask.trailing_zeros() as usize);
+        }
+    }
+    scalar::find_first_zero_f32(rest).map(|rel| chunks.len() * 16 + rel)
+}
+
+#[cfg(feature = "simd512")]
+#[allow(clippy::used_underscore_binding)]
+#[archmage::attune(wrap, import_intrinsics)]
+pub(crate) fn find_first_zero_f32_v4(_token: X64V4Token, values: &[f32]) -> Option<usize> {
+    find_first_zero_f32_v4_inner(values)
+}
+
+#[cfg(feature = "simd512")]
+#[allow(clippy::used_underscore_binding)]
+#[archmage::attune(wrap, import_intrinsics)]
+pub(crate) fn argmax_zero_rows_f32_v4<T, F: Fn(usize) -> T>(
+    _token: X64V4Token,
+    values: &[f32],
+    order: usize,
+    out: &mut [T],
+    convert: F,
+) {
+    for (row, dst) in values.chunks_exact(order).zip(out.iter_mut()) {
+        let best = find_first_zero_f32_v4_inner(row)
+            .expect("validated normalized q-ary row contains exact 0.0 maximum");
+        *dst = convert(best);
+    }
 }
 
 #[cfg(feature = "simd512")]
