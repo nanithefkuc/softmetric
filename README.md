@@ -22,7 +22,7 @@ The minimum supported Rust version is `1.93` (edition `2024`).
 
 ```toml
 [dependencies]
-softmetric = "0.1.0"
+softmetric = "0.1.2"
 fgf = "4.5.0"
 ```
 
